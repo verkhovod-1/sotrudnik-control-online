@@ -70,23 +70,135 @@ function getAudioMimeType(filename: string, originalType?: string): string {
 
 // Просмотр вложений непосредственно в чате
 
+
 function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imageError, setImageError] = useState(false);
+  const [imageOpen, setImageOpen] = useState(false);
+
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewText, setPreviewText] = useState('');
   const [previewType, setPreviewType] = useState('');
   const [loadingPreview, setLoadingPreview] = useState(false);
 
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+
+  const isImageFile = [
+    'jpg', 'jpeg', 'png', 'gif', 'webp'
+  ].includes(ext);
+
+  // Загружаем миниатюру изображения
+  useEffect(() => {
+    if (!isImageFile) return;
+
+    let cancelled = false;
+
+    const loadImage = async () => {
+      const { data, error } = await supabase.storage
+        .from('synchron-chat')
+        .createSignedUrl(file.file_path, 3600);
+
+      if (cancelled) return;
+
+      if (error || !data?.signedUrl) {
+        setImageError(true);
+        return;
+      }
+
+      setImageUrl(data.signedUrl);
+    };
+
+    loadImage();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [file.file_path, isImageFile]);
+
+  // Закрытие полноэкранного изображения клавишей Escape
+  useEffect(() => {
+    if (!imageOpen && !previewUrl) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setImageOpen(false);
+        setPreviewUrl(null);
+        setPreviewText('');
+        setPreviewType('');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [imageOpen, previewUrl]);
+
+  // Для изображений показываем миниатюру прямо в сообщении
+  if (isImageFile) {
+    return (
+      <>
+        {imageError ? (
+          <p className="text-xs text-red-500">
+            Не удалось загрузить изображение
+          </p>
+        ) : !imageUrl ? (
+          <p className="text-xs opacity-70">
+            Загрузка изображения...
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setImageOpen(true)}
+            className="block mt-2 max-w-full rounded-lg overflow-hidden"
+            title="Открыть изображение"
+          >
+            <img
+              src={imageUrl}
+              alt={file.name}
+              loading="lazy"
+              className="block max-w-[220px] max-h-[220px] w-auto h-auto object-contain rounded-lg"
+            />
+          </button>
+        )}
+
+        {imageOpen && imageUrl && (
+          <div
+            className="fixed inset-0 z-[200] bg-black/95 flex items-center justify-center p-2"
+            onClick={() => setImageOpen(false)}
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setImageOpen(false);
+              }}
+              className="fixed top-4 right-4 z-[220] w-12 h-12 rounded-full bg-white text-black text-4xl font-bold flex items-center justify-center shadow-lg"
+              aria-label="Закрыть изображение"
+              title="Закрыть"
+            >
+              ×
+            </button>
+
+            <img
+              src={imageUrl}
+              alt={file.name}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-full max-h-[90vh] object-contain"
+            />
+          </div>
+        )}
+      </>
+    );
+  }
+
+  // Определение MIME-типа остальных файлов
   const getMimeType = (name: string, originalType: string) => {
-    const ext = name.split('.').pop()?.toLowerCase() || '';
+    const extension = name.split('.').pop()?.toLowerCase() || '';
 
     const types: Record<string, string> = {
       pdf: 'application/pdf',
-      jpg: 'image/jpeg',
-      jpeg: 'image/jpeg',
-      png: 'image/png',
-      gif: 'image/gif',
-      webp: 'image/webp',
-      svg: 'image/svg+xml',
       mp4: 'video/mp4',
       mov: 'video/quicktime',
       webm: 'video/webm',
@@ -105,38 +217,8 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
       log: 'text/plain',
     };
 
-    return types[ext] || originalType || 'application/octet-stream';
+    return types[extension] || originalType || 'application/octet-stream';
   };
-
-  const closePreview = () => {
-    setPreviewUrl(null);
-    setPreviewText('');
-    setPreviewType('');
-  };
-
-  useEffect(() => {
-    if (!previewUrl) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        closePreview();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [previewUrl]);
-
-  useEffect(() => {
-    return () => {
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-      }
-    };
-  }, [previewUrl]);
 
   const openPreview = async () => {
     if (loadingPreview) return;
@@ -153,24 +235,22 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
       }
 
       const mime = getMimeType(file.name, data.type || file.type);
-      const ext = file.name.split('.').pop()?.toLowerCase() || '';
+      const extension = file.name.split('.').pop()?.toLowerCase() || '';
 
       const isText =
         mime.startsWith('text/') ||
-        ['json', 'xml', 'csv', 'md', 'log'].includes(ext);
+        ['json', 'xml', 'csv', 'md', 'log'].includes(extension);
 
       if (isText) {
         setPreviewText(await data.text());
       }
 
-      // Принудительно задаём правильный MIME-тип PDF.
-      const previewBlob =
-        mime === 'application/pdf'
-          ? new Blob([data], { type: 'application/pdf' })
-          : data;
+      const blob = mime === 'application/pdf'
+        ? new Blob([data], { type: 'application/pdf' })
+        : data;
 
       setPreviewType(mime);
-      setPreviewUrl(URL.createObjectURL(previewBlob));
+      setPreviewUrl(URL.createObjectURL(blob));
     } catch (error) {
       console.error('Ошибка просмотра вложения:', error);
       alert('Не удалось открыть файл для просмотра');
@@ -179,7 +259,6 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
     }
   };
 
-  const isImage = previewType.startsWith('image/');
   const isPdf = previewType === 'application/pdf';
   const isVideo = previewType.startsWith('video/');
   const isAudio = previewType.startsWith('audio/');
@@ -218,11 +297,11 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
 
       {previewUrl && (
         <div
-          className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-2"
-          onClick={closePreview}
+          className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-2"
+          onClick={() => setPreviewUrl(null)}
         >
           <div
-            className="bg-white rounded-xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden relative"
+            className="bg-white rounded-xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 p-3 border-b border-gray-200 flex-shrink-0">
@@ -232,9 +311,8 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
 
               <button
                 type="button"
-                onClick={closePreview}
-                className="flex-shrink-0 w-10 h-10 rounded-full bg-gray-100 text-gray-800 hover:bg-red-100 hover:text-red-600 text-3xl leading-none flex items-center justify-center"
-                title="Закрыть просмотр"
+                onClick={() => setPreviewUrl(null)}
+                className="w-10 h-10 rounded-full bg-gray-100 text-gray-800 text-3xl flex items-center justify-center"
                 aria-label="Закрыть"
               >
                 ×
@@ -242,19 +320,11 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
             </div>
 
             <div className="flex-1 min-h-0 overflow-auto bg-gray-100 flex items-center justify-center p-2">
-              {isImage && (
-                <img
-                  src={previewUrl}
-                  alt={file.name}
-                  className="max-w-full max-h-full object-contain"
-                />
-              )}
-
               {isPdf && (
                 <iframe
                   src={previewUrl}
                   title={file.name}
-                  className="w-full h-full min-h-0 bg-white border-0"
+                  className="w-full h-full bg-white border-0"
                 />
               )}
 
@@ -268,11 +338,7 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
               )}
 
               {isAudio && (
-                <audio
-                  src={previewUrl}
-                  controls
-                  className="w-full max-w-xl"
-                />
+                <audio src={previewUrl} controls className="w-full max-w-xl" />
               )}
 
               {isText && (
@@ -281,15 +347,10 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
                 </pre>
               )}
 
-              {!isImage && !isPdf && !isVideo && !isAudio && !isText && (
-                <div className="text-center p-8">
-                  <p className="text-gray-700 font-medium">
-                    Предпросмотр этого формата пока не поддерживается
-                  </p>
-                  <p className="text-gray-500 text-sm mt-2">
-                    Закройте окно и скачайте файл кнопкой рядом с вложением
-                  </p>
-                </div>
+              {!isPdf && !isVideo && !isAudio && !isText && (
+                <p className="text-gray-700 p-8 text-center">
+                  Предпросмотр этого формата пока не поддерживается
+                </p>
               )}
             </div>
           </div>

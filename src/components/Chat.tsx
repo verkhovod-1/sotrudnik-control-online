@@ -45,9 +45,34 @@ function isAudioFile(filename: string): boolean {
   return /\.(mp3|wav|m4a|aac|ogg|flac|opus|amr|3gp|webm)$/i.test(filename);
 }
 
+// Определение MIME-типа аудиофайла
+function getAudioMimeType(filename: string, originalType?: string): string {
+  const extension = filename.split('.').pop()?.toLowerCase();
+
+  const mimeTypes: Record<string, string> = {
+    mp3: 'audio/mpeg',
+    wav: 'audio/wav',
+    m4a: 'audio/mp4',
+    mp4: 'audio/mp4',
+    aac: 'audio/aac',
+    ogg: 'audio/ogg',
+    opus: 'audio/ogg',
+    flac: 'audio/flac',
+    amr: 'audio/amr',
+    '3gp': 'audio/3gpp',
+    webm: 'audio/webm',
+  };
+
+  return mimeTypes[extension || ''] ||
+    originalType ||
+    'application/octet-stream';
+}
+
 function AudioAttachment({ file }: { file: ChatAttachment }) {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioError, setAudioError] = useState(false);
+
+  const audioMimeType = getAudioMimeType(file.name, file.type);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,7 +102,7 @@ function AudioAttachment({ file }: { file: ChatAttachment }) {
   if (audioError) {
     return (
       <p className="text-xs text-red-500 mt-2">
-        Не удалось загрузить аудио
+        Не удалось загрузить или воспроизвести аудио
       </p>
     );
   }
@@ -93,10 +118,12 @@ function AudioAttachment({ file }: { file: ChatAttachment }) {
   return (
     <audio
       controls
-      preload="metadata"
-      src={audioUrl}
+      playsInline
+      preload="none"
       className="w-full mt-2"
+      onError={() => setAudioError(true)}
     >
+      <source src={audioUrl} type={audioMimeType} />
       Ваш браузер не поддерживает воспроизведение аудио.
     </audio>
   );
@@ -378,32 +405,32 @@ export default function Chat({ user }: ChatProps) {
       recordingStreamRef.current = stream;
       recordingChunksRef.current = [];
 
-     const isIOS =
-  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isIOS =
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-const mimeTypes = isIOS
-  ? [
-      'audio/mp4',
-      'audio/webm;codecs=opus',
-      'audio/ogg;codecs=opus',
-    ]
-  : [
-      'audio/webm;codecs=opus',
-      'audio/mp4',
-      'audio/ogg;codecs=opus',
-    ];
+      const mimeTypes = isIOS
+        ? [
+            'audio/mp4',
+            'audio/webm;codecs=opus',
+            'audio/ogg;codecs=opus',
+          ]
+        : [
+            'audio/webm;codecs=opus',
+            'audio/mp4',
+            'audio/ogg;codecs=opus',
+          ];
 
-     const supportedType = mimeTypes.find(type =>
-  MediaRecorder.isTypeSupported(type)
-);
+      const supportedType = mimeTypes.find(type =>
+        MediaRecorder.isTypeSupported(type)
+      );
 
-if (isIOS && supportedType !== 'audio/mp4') {
-  alert('Ваш браузер не поддерживает запись в MP4/AAC. Запись отменена, чтобы избежать несовместимого формата.');
-  stream.getTracks().forEach(track => track.stop());
-  recordingStreamRef.current = null;
-  return;
-}
+      if (isIOS && supportedType !== 'audio/mp4') {
+        alert('Ваш браузер не поддерживает запись в MP4/AAC. Запись отменена, чтобы избежать несовместимого формата.');
+        stream.getTracks().forEach(track => track.stop());
+        recordingStreamRef.current = null;
+        return;
+      }
 
       const recorder = supportedType
         ? new MediaRecorder(stream, { mimeType: supportedType })
@@ -533,12 +560,16 @@ if (isIOS && supportedType !== 'audio/mp4') {
         const filePath =
           `${user.id}/${crypto.randomUUID()}-${safeName}`;
 
+        const contentType = isAudioFile(attachment.name)
+          ? getAudioMimeType(attachment.name, attachment.type)
+          : attachment.type || 'application/octet-stream';
+
         const { error: uploadError } = await supabase.storage
           .from('synchron-chat')
           .upload(filePath, attachment, {
             cacheControl: '3600',
             upsert: false,
-            contentType: attachment.type || 'application/octet-stream',
+            contentType,
           });
 
         if (uploadError) {
@@ -550,7 +581,7 @@ if (isIOS && supportedType !== 'audio/mp4') {
         attachmentData = {
           name: attachment.name,
           size: attachment.size,
-          type: attachment.type,
+          type: contentType,
           file_path: filePath,
         };
       }
@@ -728,11 +759,11 @@ if (isIOS && supportedType !== 'audio/mp4') {
                       setSelectedUser(contact.id);
                       setMessageSearch('');
                     }}
-                   className={`chat-contact-row w-full flex items-center gap-3 px-4 py-3 text-left transition ${
-  selectedUser === contact.id
-    ? 'chat-contact-selected bg-gradient-to-r from-indigo-50 to-purple-50 border-l-2 border-indigo-500'
-    : 'chat-contact-unselected hover:bg-gray-50'
-}`}
+                    className={`chat-contact-row w-full flex items-center gap-3 px-4 py-3 text-left transition ${
+                      selectedUser === contact.id
+                        ? 'chat-contact-selected bg-gradient-to-r from-indigo-50 to-purple-50 border-l-2 border-indigo-500'
+                        : 'chat-contact-unselected hover:bg-gray-50'
+                    }`}
                   >
                     <div className="w-10 h-10 rounded-full bg-gradient-to-r from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
                       {contact.full_name?.charAt(0) || '?'}
@@ -1027,6 +1058,7 @@ if (isIOS && supportedType !== 'audio/mp4') {
                     {attachmentPreviewUrl && (
                       <audio
                         controls
+                        playsInline
                         preload="metadata"
                         src={attachmentPreviewUrl}
                         className="w-full mt-2"

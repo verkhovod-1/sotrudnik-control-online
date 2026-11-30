@@ -68,6 +68,214 @@ function getAudioMimeType(filename: string, originalType?: string): string {
     'application/octet-stream';
 }
 
+// Просмотр вложений непосредственно в чате
+function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewText, setPreviewText] = useState('');
+  const [previewType, setPreviewType] = useState('');
+  const [loadingPreview, setLoadingPreview] = useState(false);
+
+  const getMimeType = (name: string, originalType: string) => {
+    const ext = name.split('.').pop()?.toLowerCase() || '';
+
+    const types: Record<string, string> = {
+      pdf: 'application/pdf',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+      gif: 'image/gif',
+      webp: 'image/webp',
+      svg: 'image/svg+xml',
+      mp4: 'video/mp4',
+      mov: 'video/quicktime',
+      webm: 'video/webm',
+      mp3: 'audio/mpeg',
+      wav: 'audio/wav',
+      m4a: 'audio/mp4',
+      aac: 'audio/aac',
+      ogg: 'audio/ogg',
+      opus: 'audio/ogg',
+      flac: 'audio/flac',
+      txt: 'text/plain',
+      csv: 'text/csv',
+      json: 'application/json',
+      xml: 'application/xml',
+      md: 'text/markdown',
+      log: 'text/plain',
+    };
+
+    return types[ext] || originalType || 'application/octet-stream';
+  };
+
+  const closePreview = () => {
+    setPreviewUrl(null);
+    setPreviewText('');
+    setPreviewType('');
+  };
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  const openPreview = async () => {
+    if (loadingPreview) return;
+
+    setLoadingPreview(true);
+
+    try {
+      const { data, error } = await supabase.storage
+        .from('synchron-chat')
+        .download(file.file_path);
+
+      if (error || !data) {
+        throw error || new Error('Файл не найден');
+      }
+
+      const mime = getMimeType(file.name, data.type || file.type);
+      const ext = file.name.split('.').pop()?.toLowerCase() || '';
+
+      const isText =
+        mime.startsWith('text/') ||
+        ['json', 'xml', 'csv', 'md', 'log'].includes(ext);
+
+      if (isText) {
+        const content = await data.text();
+        setPreviewText(content);
+      }
+
+      setPreviewType(mime);
+      setPreviewUrl(URL.createObjectURL(data));
+    } catch (error) {
+      console.error('Ошибка просмотра вложения:', error);
+      alert('Не удалось открыть файл для просмотра');
+    } finally {
+      setLoadingPreview(false);
+    }
+  };
+
+  const isImage = previewType.startsWith('image/');
+  const isPdf = previewType === 'application/pdf';
+  const isVideo = previewType.startsWith('video/');
+  const isAudio = previewType.startsWith('audio/');
+  const isText =
+    previewType.startsWith('text/') ||
+    ['application/json', 'application/xml', 'text/markdown'].includes(previewType);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={openPreview}
+        disabled={loadingPreview}
+        className="p-1 hover:opacity-70 disabled:opacity-40"
+        title="Просмотреть файл"
+      >
+        {loadingPreview ? (
+          <span className="text-xs">...</span>
+        ) : (
+          <svg
+            className="w-5 h-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7z"
+            />
+            <circle cx="12" cy="12" r="3" strokeWidth={2} />
+          </svg>
+        )}
+      </button>
+
+      {previewUrl && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-3"
+          onClick={closePreview}
+        >
+          <div
+            className="bg-white rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 p-3 border-b">
+              <p className="text-gray-800 text-sm font-medium truncate">
+                {file.name}
+              </p>
+
+              <button
+                type="button"
+                onClick={closePreview}
+                className="text-gray-500 hover:text-red-600 text-2xl leading-none px-2"
+                title="Закрыть"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-auto bg-gray-100 flex items-center justify-center p-2">
+              {isImage && (
+                <img
+                  src={previewUrl}
+                  alt={file.name}
+                  className="max-w-full max-h-[75vh] object-contain"
+                />
+              )}
+
+              {isPdf && (
+                <iframe
+                  src={previewUrl}
+                  title={file.name}
+                  className="w-full h-[75vh] bg-white"
+                />
+              )}
+
+              {isVideo && (
+                <video
+                  src={previewUrl}
+                  controls
+                  playsInline
+                  className="max-w-full max-h-[75vh]"
+                />
+              )}
+
+              {isAudio && (
+                <audio
+                  src={previewUrl}
+                  controls
+                  className="w-full max-w-xl"
+                />
+              )}
+
+              {isText && (
+                <pre className="w-full h-full min-h-[50vh] bg-white p-4 text-gray-800 text-sm whitespace-pre-wrap break-words overflow-auto">
+                  {previewText}
+                </pre>
+              )}
+
+              {!isImage && !isPdf && !isVideo && !isAudio && !isText && (
+                <div className="text-center p-8">
+                  <p className="text-gray-700 font-medium">
+                    Предпросмотр этого формата пока не поддерживается
+                  </p>
+                  <p className="text-gray-500 text-sm mt-2">
+                    Закройте окно и скачайте файл кнопкой рядом с вложением
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function AudioAttachment({ file }: { file: ChatAttachment }) {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioError, setAudioError] = useState(false);
@@ -940,6 +1148,8 @@ export default function Chat({ user }: ChatProps) {
                                     {formatFileSize(msg.attachment.size)}
                                   </p>
                                 </div>
+
+                                <ChatAttachmentPreview file={msg.attachment} />
 
                                 <button
                                   type="button"

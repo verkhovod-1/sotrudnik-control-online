@@ -69,6 +69,7 @@ function getAudioMimeType(filename: string, originalType?: string): string {
 }
 
 // Просмотр вложений непосредственно в чате
+
 function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewText, setPreviewText] = useState('');
@@ -114,6 +115,22 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
   };
 
   useEffect(() => {
+    if (!previewUrl) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        closePreview();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [previewUrl]);
+
+  useEffect(() => {
     return () => {
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
@@ -143,12 +160,17 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
         ['json', 'xml', 'csv', 'md', 'log'].includes(ext);
 
       if (isText) {
-        const content = await data.text();
-        setPreviewText(content);
+        setPreviewText(await data.text());
       }
 
+      // Принудительно задаём правильный MIME-тип PDF.
+      const previewBlob =
+        mime === 'application/pdf'
+          ? new Blob([data], { type: 'application/pdf' })
+          : data;
+
       setPreviewType(mime);
-      setPreviewUrl(URL.createObjectURL(data));
+      setPreviewUrl(URL.createObjectURL(previewBlob));
     } catch (error) {
       console.error('Ошибка просмотра вложения:', error);
       alert('Не удалось открыть файл для просмотра');
@@ -163,7 +185,7 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
   const isAudio = previewType.startsWith('audio/');
   const isText =
     previewType.startsWith('text/') ||
-    ['application/json', 'application/xml', 'text/markdown'].includes(previewType);
+    ['application/json', 'application/xml'].includes(previewType);
 
   return (
     <>
@@ -196,23 +218,24 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
 
       {previewUrl && (
         <div
-          className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-3"
+          className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-2"
           onClick={closePreview}
         >
           <div
-            className="bg-white rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden"
+            className="bg-white rounded-xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden relative"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 p-3 border-b">
-              <p className="text-gray-800 text-sm font-medium truncate">
+            <div className="flex items-center justify-between gap-3 p-3 border-b border-gray-200 flex-shrink-0">
+              <p className="text-gray-800 text-sm font-medium truncate flex-1">
                 {file.name}
               </p>
 
               <button
                 type="button"
                 onClick={closePreview}
-                className="text-gray-500 hover:text-red-600 text-2xl leading-none px-2"
-                title="Закрыть"
+                className="flex-shrink-0 w-10 h-10 rounded-full bg-gray-100 text-gray-800 hover:bg-red-100 hover:text-red-600 text-3xl leading-none flex items-center justify-center"
+                title="Закрыть просмотр"
+                aria-label="Закрыть"
               >
                 ×
               </button>
@@ -223,7 +246,7 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
                 <img
                   src={previewUrl}
                   alt={file.name}
-                  className="max-w-full max-h-[75vh] object-contain"
+                  className="max-w-full max-h-full object-contain"
                 />
               )}
 
@@ -231,7 +254,7 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
                 <iframe
                   src={previewUrl}
                   title={file.name}
-                  className="w-full h-[75vh] bg-white"
+                  className="w-full h-full min-h-0 bg-white border-0"
                 />
               )}
 
@@ -240,7 +263,7 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
                   src={previewUrl}
                   controls
                   playsInline
-                  className="max-w-full max-h-[75vh]"
+                  className="max-w-full max-h-full"
                 />
               )}
 
@@ -253,7 +276,7 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
               )}
 
               {isText && (
-                <pre className="w-full h-full min-h-[50vh] bg-white p-4 text-gray-800 text-sm whitespace-pre-wrap break-words overflow-auto">
+                <pre className="w-full h-full bg-white p-4 text-gray-800 text-sm whitespace-pre-wrap break-words overflow-auto">
                   {previewText}
                 </pre>
               )}
@@ -275,6 +298,7 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
     </>
   );
 }
+
 
 function AudioAttachment({ file }: { file: ChatAttachment }) {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);

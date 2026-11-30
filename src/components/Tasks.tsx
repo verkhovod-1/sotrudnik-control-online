@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
 import type { User, Task } from '../types';
@@ -8,6 +9,7 @@ import TaskDetailsModal from './TaskDetailsModal';
 
 interface TasksProps {
   user: User;
+  createTaskRequest: number;
 }
 
 interface ProfileInfo {
@@ -15,7 +17,7 @@ interface ProfileInfo {
   full_name: string | null;
 }
 
-export default function Tasks({ user }: TasksProps) {
+export default function Tasks({ user, createTaskRequest }: TasksProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [profiles, setProfiles] = useState<Record<string, string>>({});
   const [assignees, setAssignees] = useState<ProfileInfo[]>([]);
@@ -162,6 +164,14 @@ export default function Tasks({ user }: TasksProps) {
       active = false;
     };
   }, [user.id, user.name]);
+
+  // Открыть окно создания задачи по запросу из общего меню.
+  useEffect(() => {
+    if (createTaskRequest > 0) {
+      setError('');
+      setShowCreateModal(true);
+    }
+  }, [createTaskRequest]);
 
   // Отметить задачу выполненной.
   const handleComplete = async (taskId: string) => {
@@ -342,16 +352,6 @@ export default function Tasks({ user }: TasksProps) {
             Не выполнено: {tasks.filter((t) => t.notCompleted).length}
           </p>
         </div>
-
-        <button
-          onClick={() => {
-            setError('');
-            setShowCreateModal(true);
-          }}
-          className="px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg hover:from-indigo-600 hover:to-purple-700 transition text-sm font-medium shadow-md"
-        >
-          + Новая задача
-        </button>
       </div>
 
       {error && (

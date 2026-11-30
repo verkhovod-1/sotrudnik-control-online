@@ -12,8 +12,9 @@ interface AllTasksProps {
 
 interface ProfileInfo {
   id: string;
-  full_name: string | null;
-  email: string | null;
+  full_name?: string | null;
+  name?: string | null;
+  email?: string | null;
 }
 
 export default function AllTasks({ user }: AllTasksProps) {
@@ -26,6 +27,47 @@ export default function AllTasks({ user }: AllTasksProps) {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
   const isManager = user.role === 'director' || user.role === 'admin';
+
+  // Руководители загружают профили напрямую,
+  // сотрудники получают доступные контакты через RPC.
+  const loadProfiles = async (): Promise<Record<string, string>> => {
+    let profileData: ProfileInfo[] | null = null;
+    let profileError: { message: string } | null = null;
+
+    if (isManager) {
+      const result = await supabase
+        .from('profiles')
+        .select('id, full_name, email');
+
+      profileData = result.data as ProfileInfo[] | null;
+      profileError = result.error;
+    } else {
+      const result = await supabase.rpc('get_chat_contacts');
+
+      profileData = result.data as ProfileInfo[] | null;
+      profileError = result.error;
+    }
+
+    if (profileError) {
+      console.error('Ошибка загрузки профилей сотрудников:', profileError);
+    }
+
+    const profileMap: Record<string, string> = {};
+
+    (profileData || []).forEach((profile) => {
+      profileMap[profile.id] =
+        profile.full_name?.trim() ||
+        profile.name?.trim() ||
+        profile.email ||
+        'Сотрудник';
+    });
+
+    // Добавляем самого текущего пользователя,
+    // поскольку get_chat_contacts может его не возвращать.
+    profileMap[user.id] = user.name || user.email || 'Вы';
+
+    return profileMap;
+  };
 
   const loadTasks = async () => {
     setLoading(true);
@@ -69,20 +111,9 @@ export default function AllTasks({ user }: AllTasksProps) {
       return mappedTasks.find((task) => task.id === current.id) || null;
     });
 
-    const { data: profileData } = await supabase
-      .from('profiles')
-      .select('id, full_name, email');
-
-    const profileMap: Record<string, string> = {};
-
-    (profileData as ProfileInfo[] | null || []).forEach((profile) => {
-      profileMap[profile.id] =
-        profile.full_name?.trim() || profile.email || 'Сотрудник';
-    });
-
-    profileMap[user.id] = user.name || user.email || 'Вы';
-
+    const profileMap = await loadProfiles();
     setProfiles(profileMap);
+
     setLoading(false);
   };
 
@@ -128,26 +159,15 @@ export default function AllTasks({ user }: AllTasksProps) {
 
       setTasks(mappedTasks);
 
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select('id, full_name, email');
+      const profileMap = await loadProfiles();
 
       if (!active) return;
-
-      const profileMap: Record<string, string> = {};
-
-      (profileData as ProfileInfo[] | null || []).forEach((profile) => {
-        profileMap[profile.id] =
-          profile.full_name?.trim() || profile.email || 'Сотрудник';
-      });
-
-      profileMap[user.id] = user.name || user.email || 'Вы';
 
       setProfiles(profileMap);
       setLoading(false);
     };
 
-    load();
+    void load();
 
     return () => {
       active = false;

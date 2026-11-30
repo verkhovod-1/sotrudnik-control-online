@@ -13,6 +13,7 @@ type Section =
 interface SidebarProps {
   activeSection: Section;
   onSectionChange: (section: Section) => void;
+  onCreateTask?: () => void;
   user: User;
   unreadMessages: number;
   activeTaskCount: number;
@@ -20,6 +21,7 @@ interface SidebarProps {
 
 type IconName =
   | 'tasks'
+  | 'new-task'
   | 'team'
   | 'documents'
   | 'chat'
@@ -36,6 +38,15 @@ function MenuIcon({ name }: { name: IconName }) {
         <rect x="5" y="4" width="14" height="17" rx="3" fill={`url(#${fillId})`} opacity=".2" />
         <path d="M9 4.5h6a1.5 1.5 0 011.5 1.5v1h-9V6A1.5 1.5 0 019 4.5z" fill={`url(#${fillId})`} />
         <path d="M8 11l1.5 1.5L12 10M14 12h2.5M8 16l1.5 1.5L12 15M14 17h2.5" stroke={`url(#${gradientId})`} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </>
+    ),
+
+    'new-task': (
+      <>
+        <rect x="4.5" y="3.5" width="13" height="17" rx="3" fill={`url(#${fillId})`} opacity=".3" />
+        <path d="M8 8h6M8 11.5h5M8 15h2.5" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="17.5" cy="17.5" r="5" fill={`url(#${fillId})`} stroke={`url(#${gradientId})`} strokeWidth="1.2" />
+        <path d="M17.5 15v5M15 17.5h5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
       </>
     ),
 
@@ -115,6 +126,7 @@ function MenuIcon({ name }: { name: IconName }) {
 export default function Sidebar({
   activeSection,
   onSectionChange,
+  onCreateTask,
   user,
   unreadMessages,
   activeTaskCount,
@@ -155,6 +167,17 @@ export default function Sidebar({
       </div>
 
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <button
+          type="button"
+          onClick={onCreateTask}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 group text-gray-600 hover:bg-gray-200/80 hover:shadow-sm hover:translate-x-0.5"
+        >
+          <MenuIcon name="new-task" />
+          <span className="text-sm font-medium flex-1 text-left">
+            Новая задача
+          </span>
+        </button>
+
         {menuItems.map((item) =>
           item.show ? (
             <button

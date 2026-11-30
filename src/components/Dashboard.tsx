@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { User } from '../types';
 import { formatMSKTime, formatMSKDate } from '../store';
@@ -19,6 +20,8 @@ interface DashboardProps {
 
 export default function Dashboard({ user, onLogout }: DashboardProps) {
   const [activeSection, setActiveSection] = useState<Section>('tasks');
+  const [createTaskRequest, setCreateTaskRequest] = useState(0);
+
   const [currentTime, setCurrentTime] = useState(formatMSKTime());
   const [currentDate, setCurrentDate] = useState(formatMSKDate());
   const [unreadMessages, setUnreadMessages] = useState(0);
@@ -27,6 +30,11 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
   const [darkTheme, setDarkTheme] = useState(() => {
     return localStorage.getItem('synchron-theme') === 'dark';
   });
+
+  const handleCreateTask = () => {
+    setActiveSection('tasks');
+    setCreateTaskRequest((previous) => previous + 1);
+  };
 
   useEffect(() => {
     document.documentElement.dataset.theme = darkTheme ? 'dark' : 'light';
@@ -120,6 +128,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
       <Sidebar
         activeSection={activeSection}
         onSectionChange={setActiveSection}
+        onCreateTask={handleCreateTask}
         user={user}
         unreadMessages={unreadMessages}
         activeTaskCount={activeTaskCount}
@@ -179,7 +188,12 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         </header>
 
         <main className="flex-1 p-6 overflow-auto">
-          {activeSection === 'tasks' && <Tasks user={user} />}
+          {activeSection === 'tasks' && (
+            <Tasks
+              user={user}
+              createTaskRequest={createTaskRequest}
+            />
+          )}
           {activeSection === 'all-tasks' && <AllTasks user={user} />}
           {activeSection === 'documents' && <Documents user={user} />}
           {activeSection === 'chat' && <Chat user={user} />}

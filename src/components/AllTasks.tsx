@@ -31,10 +31,16 @@ export default function AllTasks({ user }: AllTasksProps) {
     setLoading(true);
     setError('');
 
-    const { data, error: tasksError } = await supabase
+    let query = supabase
       .from('tasks')
       .select('*')
       .order('created_at', { ascending: false });
+
+    if (!isManager) {
+      query = query.eq('creator_id', user.id);
+    }
+
+    const { data, error: tasksError } = await query;
 
     if (tasksError) {
       setError('Не удалось загрузить задачи: ' + tasksError.message);
@@ -87,10 +93,16 @@ export default function AllTasks({ user }: AllTasksProps) {
       setLoading(true);
       setError('');
 
-      const { data, error: tasksError } = await supabase
+      let query = supabase
         .from('tasks')
         .select('*')
         .order('created_at', { ascending: false });
+
+      if (!isManager) {
+        query = query.eq('creator_id', user.id);
+      }
+
+      const { data, error: tasksError } = await query;
 
       if (!active) return;
 
@@ -140,7 +152,7 @@ export default function AllTasks({ user }: AllTasksProps) {
     return () => {
       active = false;
     };
-  }, [user.id]);
+  }, [user.id, user.role]);
 
   const handleComplete = async (taskId: string) => {
     setError('');

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
 import type { User, Task } from '../types';
@@ -38,6 +37,7 @@ export default function Tasks({ user }: TasksProps) {
     const { data, error: tasksError } = await supabase
       .from('tasks')
       .select('*')
+      .eq('assignee_id', user.id)
       .order('created_at', { ascending: false });
 
     if (tasksError) {
@@ -62,7 +62,6 @@ export default function Tasks({ user }: TasksProps) {
 
     setTasks(mappedTasks);
 
-    // Обновляем открытую карточку, если задача изменилась.
     setSelectedTask((current) => {
       if (!current) return null;
       return mappedTasks.find((task) => task.id === current.id) || null;
@@ -103,6 +102,7 @@ export default function Tasks({ user }: TasksProps) {
       const { data, error: tasksError } = await supabase
         .from('tasks')
         .select('*')
+        .eq('assignee_id', user.id)
         .order('created_at', { ascending: false });
 
       if (!active) return;

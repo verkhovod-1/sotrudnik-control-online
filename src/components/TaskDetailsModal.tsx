@@ -44,6 +44,25 @@ export default function TaskDetailsModal({
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [darkTheme, setDarkTheme] = useState(
+    document.documentElement.dataset.theme === 'dark'
+  );
+
+  useEffect(() => {
+    const updateTheme = () => {
+      setDarkTheme(document.documentElement.dataset.theme === 'dark');
+    };
+
+    updateTheme();
+
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   const isManager = user.role === 'admin' || user.role === 'director';
   const isAssignee = task.assigneeId === user.id;
@@ -54,6 +73,35 @@ export default function TaskDetailsModal({
   const creatorName =
     profiles[task.creatorId] ||
     (task.creatorId === user.id ? user.name : 'Сотрудник');
+
+  const panel = darkTheme
+    ? 'bg-[#111a2d] border-[#263653] text-slate-100'
+    : 'bg-white border-slate-200 text-gray-800';
+
+  const muted = darkTheme ? 'text-slate-400' : 'text-gray-500';
+
+  const field = darkTheme
+    ? 'bg-[#0b1324] border-[#33445f] text-slate-100'
+    : 'bg-slate-50 border-slate-200 text-gray-800';
+
+  const buttonBase =
+    'w-full min-h-[46px] px-4 py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+
+  const greenButton = darkTheme
+    ? 'bg-green-600 hover:bg-green-500 active:bg-green-700 text-white'
+    : 'bg-green-600 hover:bg-green-700 active:bg-green-800 text-white';
+
+  const redButton = darkTheme
+    ? 'bg-red-600 hover:bg-red-500 active:bg-red-700 text-white'
+    : 'bg-red-600 hover:bg-red-700 active:bg-red-800 text-white';
+
+  const neutralButton = darkTheme
+    ? 'bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600'
+    : 'bg-slate-100 hover:bg-slate-200 text-gray-700 border border-slate-200';
+
+  const indigoButton = darkTheme
+    ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
+    : 'bg-indigo-600 hover:bg-indigo-700 text-white';
 
   const loadComments = async () => {
     setLoadingComments(true);
@@ -102,34 +150,6 @@ export default function TaskDetailsModal({
     setMessage('Задача успешно выполнена!');
     await onRefresh();
     setUpdatingStatus(false);
-  };
-
-  const handleAddComment = async (e: FormEvent) => {
-    e.preventDefault();
-
-    if (!commentText.trim() || savingComment) return;
-
-    setSavingComment(true);
-    setError('');
-    setMessage('');
-
-    const { error: insertError } = await supabase
-      .from('task_comments')
-      .insert({
-        task_id: task.id,
-        author_id: user.id,
-        author_name: user.name || 'Сотрудник',
-        content: commentText.trim(),
-      });
-
-    if (insertError) {
-      setError('Не удалось добавить комментарий: ' + insertError.message);
-    } else {
-      setCommentText('');
-      await loadComments();
-    }
-
-    setSavingComment(false);
   };
 
   const handleNotCompleted = async () => {
@@ -186,6 +206,34 @@ export default function TaskDetailsModal({
     setUpdatingStatus(false);
   };
 
+  const handleAddComment = async (e: FormEvent) => {
+    e.preventDefault();
+
+    if (!commentText.trim() || savingComment) return;
+
+    setSavingComment(true);
+    setError('');
+    setMessage('');
+
+    const { error: insertError } = await supabase
+      .from('task_comments')
+      .insert({
+        task_id: task.id,
+        author_id: user.id,
+        author_name: user.name || 'Сотрудник',
+        content: commentText.trim(),
+      });
+
+    if (insertError) {
+      setError('Не удалось добавить комментарий: ' + insertError.message);
+    } else {
+      setCommentText('');
+      await loadComments();
+    }
+
+    setSavingComment(false);
+  };
+
   const handleDelegate = async () => {
     if (!canDelegate || !selectedAssignee || delegating) return;
 
@@ -223,137 +271,213 @@ export default function TaskDetailsModal({
     void handleDelegate();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-      <div className="card-light w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl">
+  const statusColor = task.completed
+    ? 'bg-green-500'
+    : task.notCompleted
+    ? 'bg-red-500'
+    : 'bg-blue-500';
 
-        <div className="sticky top-0 z-10 card-light border-b border-gray-200 px-5 py-4 flex items-start justify-between gap-3">
+  const statusText = task.completed
+    ? 'Выполнена'
+    : task.notCompleted
+    ? 'Не выполнена'
+    : 'В работе';
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4">
+      <div
+        className={`w-full sm:max-w-2xl h-full sm:h-auto sm:max-h-[92vh] flex flex-col overflow-hidden sm:rounded-2xl shadow-2xl ${
+          darkTheme ? 'bg-[#090d1b]' : 'bg-slate-50'
+        }`}
+      >
+        {/* Заголовок */}
+        <div
+          className={`shrink-0 sticky top-0 z-10 border-b px-4 sm:px-6 py-4 flex items-start justify-between gap-3 ${
+            darkTheme
+              ? 'bg-[#111a2d] border-[#263653]'
+              : 'bg-white border-slate-200'
+          }`}
+        >
           <div className="min-w-0">
-            <p className="text-xs text-gray-500 mb-1">Карточка задачи</p>
-            <h2 className="text-xl font-bold text-gray-800 break-words">
+            <p className={`text-xs font-medium mb-1 ${muted}`}>
+              КАРТОЧКА ЗАДАЧИ
+            </p>
+            <h2
+              className={`text-lg sm:text-xl font-bold break-words ${
+                darkTheme ? 'text-white' : 'text-gray-900'
+              }`}
+            >
               {task.title}
             </h2>
           </div>
 
           <button
             onClick={onClose}
-            className="text-gray-500 hover:text-red-500 text-2xl leading-none p-1"
+            className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-2xl transition-colors ${
+              darkTheme
+                ? 'text-slate-400 hover:bg-slate-700 hover:text-white'
+                : 'text-gray-500 hover:bg-slate-100 hover:text-red-500'
+            }`}
             title="Закрыть"
           >
             ×
           </button>
         </div>
 
-        <div className="p-5 space-y-5">
+        {/* Содержимое карточки */}
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className={`w-4 h-4 rounded-full border-2 ${
-              task.completed
-                ? 'bg-green-500 border-green-500'
-                : task.notCompleted
-                ? 'bg-red-500 border-red-500'
-                : 'bg-transparent border-gray-400'
-            }`} />
+          {/* Статус */}
+          <div className={`rounded-xl border p-4 ${panel}`}>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className={`text-xs mb-1 ${muted}`}>ТЕКУЩИЙ СТАТУС</p>
+                <div className="flex items-center gap-2">
+                  <span className={`w-2.5 h-2.5 rounded-full ${statusColor}`} />
+                  <span className="font-semibold text-sm">{statusText}</span>
+                </div>
+              </div>
 
-            <span className="text-sm font-medium text-gray-700">
-              {task.completed
-                ? 'Выполнена'
-                : task.notCompleted
-                ? 'Не выполнена'
-                : 'В работе'}
-            </span>
+              <span
+                className={`text-xs font-semibold px-3 py-1.5 rounded-full ${
+                  task.completed
+                    ? 'bg-green-500/15 text-green-500'
+                    : task.notCompleted
+                    ? 'bg-red-500/15 text-red-500'
+                    : 'bg-blue-500/15 text-blue-500'
+                }`}
+              >
+                {task.completed
+                  ? 'Завершена'
+                  : task.notCompleted
+                  ? 'Требует внимания'
+                  : 'Активная'}
+              </span>
+            </div>
           </div>
 
-          <div>
-            <h3 className="text-sm font-semibold text-gray-500 mb-2">
+          {/* Описание */}
+          <section>
+            <h3 className={`text-sm font-bold mb-2 ${muted}`}>
               Описание задачи
             </h3>
-            <div className="rounded-xl bg-gray-50 border border-gray-200 p-3 text-gray-800 text-sm whitespace-pre-wrap break-words">
+            <div
+              className={`rounded-xl border p-4 text-sm leading-relaxed whitespace-pre-wrap break-words ${panel}`}
+            >
               {task.description || 'Описание не добавлено.'}
             </div>
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-xl border border-gray-200 p-3">
-              <p className="text-xs text-gray-500 mb-1">Исполнитель</p>
-              <p className="text-sm font-medium text-gray-800">
-                {assigneeName}
-              </p>
+          {/* Информация */}
+          <section>
+            <h3 className={`text-sm font-bold mb-2 ${muted}`}>
+              Информация о задаче
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                { label: 'Исполнитель', value: assigneeName, icon: '👤' },
+                { label: 'Создатель', value: creatorName, icon: '✍️' },
+                {
+                  label: 'Дата создания',
+                  value: formatMSKDateTime(task.createdAt),
+                  icon: '📅',
+                },
+                {
+                  label: 'Срок исполнения',
+                  value: formatMSKDateTime(task.deadline),
+                  icon: '⏰',
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className={`rounded-xl border p-3 flex items-start gap-3 ${panel}`}
+                >
+                  <span className="text-lg">{item.icon}</span>
+                  <div className="min-w-0">
+                    <p className={`text-xs mb-1 ${muted}`}>{item.label}</p>
+                    <p className="text-sm font-semibold break-words">
+                      {item.value}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
+          </section>
 
-            <div className="rounded-xl border border-gray-200 p-3">
-              <p className="text-xs text-gray-500 mb-1">Создатель</p>
-              <p className="text-sm font-medium text-gray-800">
-                {creatorName}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-gray-200 p-3">
-              <p className="text-xs text-gray-500 mb-1">Дата создания</p>
-              <p className="text-sm text-gray-800">
-                {formatMSKDateTime(task.createdAt)}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-gray-200 p-3">
-              <p className="text-xs text-gray-500 mb-1">Срок исполнения</p>
-              <p className="text-sm text-gray-800">
-                {formatMSKDateTime(task.deadline)}
-              </p>
-            </div>
-          </div>
-
+          {/* Управление статусом */}
           {canChangeStatus && !task.completed && (
-            <div className="space-y-2">
+            <section>
+              <h3 className={`text-sm font-bold mb-3 ${muted}`}>
+                Управление выполнением
+              </h3>
 
-              <button
-                onClick={handleComplete}
-                disabled={updatingStatus}
-                className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-green-600 text-white hover:bg-green-700 active:bg-green-800 text-sm font-semibold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                {updatingStatus
-                  ? 'Обновляем статус...'
-                  : '✓ Задача выполнена'}
-              </button>
+              <div className="space-y-2">
+                <button
+                  onClick={handleComplete}
+                  disabled={updatingStatus}
+                  className={`${buttonBase} ${greenButton}`}
+                >
+                  {updatingStatus
+                    ? 'Обновляем статус...'
+                    : '✓ Задача выполнена'}
+                </button>
 
-              <div className="flex flex-wrap gap-2">
                 {!task.notCompleted ? (
                   <button
                     onClick={handleNotCompleted}
                     disabled={updatingStatus}
-                    className="px-4 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 text-sm font-medium disabled:opacity-50"
+                    className={`${buttonBase} ${redButton}`}
                   >
-                    Отметить как невыполненную
+                    ✕ Отметить как невыполненную
                   </button>
                 ) : (
                   <button
                     onClick={handleReturnToWork}
                     disabled={updatingStatus}
-                    className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 border border-gray-300 hover:bg-gray-200 text-sm font-medium disabled:opacity-50"
+                    className={`${buttonBase} ${neutralButton}`}
                   >
-                    Вернуть в работу
+                    ↻ Вернуть в работу
                   </button>
                 )}
               </div>
-            </div>
+            </section>
           )}
 
+          {/* Делегирование */}
           {canDelegate && (
-            <div className="border border-indigo-200 bg-indigo-50/50 rounded-xl p-4">
-              <h3 className="font-semibold text-gray-800 mb-2">
-                Делегировать задачу
+            <section
+              className={`rounded-xl border p-4 ${
+                darkTheme
+                  ? 'bg-indigo-950/30 border-indigo-900'
+                  : 'bg-indigo-50 border-indigo-100'
+              }`}
+            >
+              <h3
+                className={`font-bold text-sm mb-2 ${
+                  darkTheme ? 'text-indigo-200' : 'text-indigo-900'
+                }`}
+              >
+                Делегирование задачи
               </h3>
 
-              <p className="text-xs text-gray-600 mb-3">
+              <p
+                className={`text-xs leading-relaxed mb-3 ${
+                  darkTheme ? 'text-slate-400' : 'text-gray-600'
+                }`}
+              >
                 Задача будет передана новому исполнителю. Она исчезнет из ваших
                 активных задач и появится в его списке. Комментарии и история сохранятся.
               </p>
 
-              <form onSubmit={handleDelegationSubmit} className="flex flex-col sm:flex-row gap-2">
+              <form
+                onSubmit={handleDelegationSubmit}
+                className="space-y-2"
+              >
                 <select
                   value={selectedAssignee}
                   onChange={(e) => setSelectedAssignee(e.target.value)}
-                  className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-800 text-sm"
+                  className={`w-full min-h-[46px] px-3 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-400 ${field}`}
                   required
                 >
                   <option value="">Выберите нового исполнителя</option>
@@ -369,41 +493,64 @@ export default function TaskDetailsModal({
                 <button
                   type="submit"
                   disabled={!selectedAssignee || delegating}
-                  className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
+                  className={`${buttonBase} ${indigoButton}`}
                 >
-                  {delegating ? 'Передаём...' : 'Передать'}
+                  {delegating ? 'Передаём задачу...' : 'Передать задачу'}
                 </button>
               </form>
-            </div>
+            </section>
           )}
 
-          <div>
-            <h3 className="font-semibold text-gray-800 mb-3">
-              Комментарии ({comments.length})
-            </h3>
+          {/* Комментарии */}
+          <section>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h3
+                className={`text-sm font-bold ${
+                  darkTheme ? 'text-slate-100' : 'text-gray-800'
+                }`}
+              >
+                Комментарии
+              </h3>
+
+              <span
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                  darkTheme
+                    ? 'bg-slate-800 text-slate-300'
+                    : 'bg-slate-100 text-gray-600'
+                }`}
+              >
+                {comments.length}
+              </span>
+            </div>
 
             {loadingComments ? (
-              <p className="text-sm text-gray-500">Загружаем комментарии...</p>
-            ) : comments.length === 0 ? (
-              <p className="text-sm text-gray-500 rounded-lg bg-gray-50 p-3">
-                Комментариев пока нет.
+              <p className={`text-sm py-3 ${muted}`}>
+                Загружаем комментарии...
               </p>
+            ) : comments.length === 0 ? (
+              <div
+                className={`rounded-xl border border-dashed p-4 text-center text-sm ${panel}`}
+              >
+                <p className="text-2xl mb-2">💬</p>
+                <p className={muted}>Комментариев пока нет.</p>
+              </div>
             ) : (
-              <div className="space-y-3 max-h-64 overflow-y-auto">
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                 {comments.map((comment) => (
                   <div
                     key={comment.id}
-                    className="rounded-xl border border-gray-200 p-3"
+                    className={`rounded-xl border p-3 ${panel}`}
                   >
                     <div className="flex justify-between gap-2 flex-wrap mb-2">
-                      <span className="text-sm font-semibold text-indigo-700">
+                      <span className="text-sm font-bold text-indigo-500">
                         {comment.author_name}
                       </span>
-                      <span className="text-xs text-gray-500">
+                      <span className={`text-xs ${muted}`}>
                         {formatMSKDateTime(comment.created_at)}
                       </span>
                     </div>
-                    <p className="text-sm text-gray-800 whitespace-pre-wrap break-words">
+
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
                       {comment.content}
                     </p>
                   </div>
@@ -417,35 +564,37 @@ export default function TaskDetailsModal({
                 onChange={(e) => setCommentText(e.target.value)}
                 rows={3}
                 placeholder="Напишите комментарий к задаче..."
-                className="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                className={`w-full min-h-[90px] p-3 rounded-xl border text-sm resize-y outline-none focus:ring-2 focus:ring-indigo-400 ${field}`}
               />
 
               <button
                 type="submit"
                 disabled={!commentText.trim() || savingComment}
-                className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
+                className={`${buttonBase} ${indigoButton}`}
               >
                 {savingComment ? 'Отправляем...' : 'Добавить комментарий'}
               </button>
             </form>
-          </div>
+          </section>
 
+          {/* Сообщения */}
           {error && (
-            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm break-words">
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-sm break-words">
               {error}
             </div>
           )}
 
           {message && (
-            <div className="p-3 rounded-lg bg-green-50 border border-green-200 text-green-700 text-sm">
+            <div className="p-3 rounded-xl bg-green-500/10 border border-green-500/30 text-green-500 text-sm">
               {message}
             </div>
           )}
 
-          <div className="pt-2 border-t border-gray-200">
+          {/* Закрытие */}
+          <div className="pt-3 border-t border-slate-300/20">
             <button
               onClick={onClose}
-              className="w-full py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium"
+              className={`${buttonBase} ${neutralButton}`}
             >
               Закрыть карточку
             </button>

@@ -10,14 +10,18 @@ import TaskDetailsModal from './TaskDetailsModal';
 interface TasksProps {
   user: User;
   createTaskRequest: number;
+  onCancelCreate?: () => void;
 }
 
 interface ProfileInfo {
   id: string;
   full_name: string | null;
 }
-
-export default function Tasks({ user, createTaskRequest }: TasksProps) {
+export default function Tasks({
+  user,
+  createTaskRequest,
+  onCancelCreate,
+}: TasksProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [profiles, setProfiles] = useState<Record<string, string>>({});
   const [assignees, setAssignees] = useState<ProfileInfo[]>([]);
@@ -270,6 +274,10 @@ export default function Tasks({ user, createTaskRequest }: TasksProps) {
     assigneeId: string
   ) => {
     setError('');
+const handleCloseCreateModal = () => {
+  setShowCreateModal(false);
+  onCancelCreate?.();
+};
 
     const { error: insertError } = await supabase
       .from('tasks')
@@ -627,11 +635,11 @@ export default function Tasks({ user, createTaskRequest }: TasksProps) {
 
       {showCreateModal && (
         <CreateTaskModal
-          onClose={() => setShowCreateModal(false)}
-          onCreate={handleCreate}
-          assignees={assignees}
-          currentUserId={user.id}
-        />
+  onClose={handleCloseCreateModal}
+  onCreate={handleCreate}
+  assignees={assignees}
+  currentUserId={user.id}
+/>
       )}
 
       {selectedTask && (

@@ -35,29 +35,29 @@ export default function Tasks({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Следим за темой, которую переключает Dashboard.
   const [darkTheme, setDarkTheme] = useState(
     () => document.documentElement.dataset.theme === 'dark'
   );
 
+  const isManager = user.role === 'director' || user.role === 'admin';
+
   useEffect(() => {
-    const updateTheme = () => {
-      setDarkTheme(document.documentElement.dataset.theme === 'dark');
+    const root = document.documentElement;
+
+    const syncTheme = () => {
+      setDarkTheme(root.dataset.theme === 'dark');
     };
 
-    updateTheme();
+    syncTheme();
 
-    const observer = new MutationObserver(updateTheme);
-
-    observer.observe(document.documentElement, {
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, {
       attributes: true,
       attributeFilter: ['data-theme'],
     });
 
     return () => observer.disconnect();
   }, []);
-
-  const isManager = user.role === 'director' || user.role === 'admin';
 
   const loadTasks = async () => {
     setLoading(true);
@@ -192,7 +192,6 @@ export default function Tasks({
     };
   }, [user.id, user.name]);
 
-  // Открыть создание задачи по запросу из меню.
   useEffect(() => {
     if (createTaskRequest > 0) {
       setError('');
@@ -205,7 +204,6 @@ export default function Tasks({
     onCancelCreate?.();
   };
 
-  // Отметить задачу выполненной.
   const handleComplete = async (taskId: string) => {
     setError('');
 
@@ -239,7 +237,6 @@ export default function Tasks({
     );
   };
 
-  // Вернуть задачу в работу.
   const handleUncomplete = async (taskId: string) => {
     setError('');
 
@@ -343,7 +340,7 @@ export default function Tasks({
 
       const creator =
         task.creatorId === user.id
-          ? user.name || user.email
+          ? user.name || user.email || 'Вы'
           : profiles[task.creatorId] || 'Сотрудник';
 
       const assignee =
@@ -371,54 +368,76 @@ export default function Tasks({
     return new Date(task.deadline) < new Date();
   };
 
-  const titleColor = darkTheme
-    ? 'text-white'
-    : 'text-gray-800';
+  const activeCount = tasks.filter(
+    (task) => !task.completed && !task.notCompleted
+  ).length;
 
-  const secondaryColor = darkTheme
-    ? 'text-slate-400'
-    : 'text-gray-600';
+  const completedCount = tasks.filter((task) => task.completed).length;
+  const notCompletedCount = tasks.filter((task) => task.notCompleted).length;
 
-  const cardStyle = darkTheme
-    ? 'bg-[#151d31] border-white/10 shadow-lg shadow-black/10'
-    : 'bg-white border-gray-200 shadow-sm';
+  const filterOptions = [
+    { value: 'all', label: 'Все', count: tasks.length },
+    { value: 'active', label: 'Активные', count: activeCount },
+    { value: 'completed', label: 'Выполненные', count: completedCount },
+    { value: 'notCompleted', label: 'Не выполненные', count: notCompletedCount },
+  ] as const;
 
-  const filterActive = darkTheme
-    ? 'bg-gradient-to-r from-blue-500/20 to-purple-500/20 text-blue-200 border border-blue-400/30'
-    : 'bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-700 border border-indigo-200';
+  const mobileText = darkTheme ? 'text-slate-100' : 'text-gray-800';
+  const mobileMuted = darkTheme ? 'text-slate-400' : 'text-gray-500';
 
-  const filterInactive = darkTheme
-    ? 'text-slate-400 border border-transparent hover:bg-white/5 hover:text-white'
-    : 'text-gray-600 border border-transparent hover:bg-white/70 hover:text-gray-800';
+  const mobileCard = darkTheme
+    ? 'bg-[#111a2d] border-[#263653] text-slate-100'
+    : 'bg-white border-slate-200 text-gray-800';
 
   return (
-    <div className="w-full min-w-0 max-w-full mx-auto md:max-w-6xl">
-
-      {/* Заголовок и статистика */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-5 md:mb-6">
-        <div className="min-w-0">
-          <h3 className={`text-xl font-bold ${titleColor}`}>
+    <div
+      className={`w-full max-w-full min-w-0 box-border overflow-x-hidden mx-auto min-h-full rounded-2xl md:max-w-6xl md:overflow-visible md:rounded-none ${
+        darkTheme
+          ? 'bg-[#090d1b] text-slate-100 md:bg-transparent md:text-gray-800'
+          : 'bg-slate-50 text-gray-800 md:bg-transparent'
+      }`}
+    >
+      <div className="w-full min-w-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5 md:mb-6">
+        <div className="min-w-0 w-full">
+          <h3 className={`text-xl font-bold ${mobileText} md:text-gray-800`}>
             Мои задачи
           </h3>
 
-          <p className={`text-xs sm:text-sm mt-1 leading-relaxed ${secondaryColor}`}>
-            Всего: {tasks.length} {' | '}
-            Активных: {tasks.filter((t) => !t.completed && !t.notCompleted).length} {' | '}
-            Выполнено: {tasks.filter((t) => t.completed).length} {' | '}
-            Не выполнено: {tasks.filter((t) => t.notCompleted).length}
+          <p className={`text-xs sm:text-sm mt-1 break-words ${mobileMuted} md:text-gray-600`}>
+            Всего: {tasks.length} | Активных: {activeCount} | Выполнено: {completedCount} | Не выполнено: {notCompletedCount}
           </p>
         </div>
       </div>
 
-      {/* Ошибки */}
+      <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-4 gap-2 mb-5 md:hidden min-w-0 w-full">
+        <div className={`min-w-0 w-full box-border rounded-xl border p-3 ${mobileCard}`}>
+          <p className={`text-xs ${mobileMuted}`}>Всего задач</p>
+          <p className="text-2xl font-bold mt-1">{tasks.length}</p>
+        </div>
+
+        <div className={`min-w-0 w-full box-border rounded-xl border p-3 ${mobileCard}`}>
+          <p className="text-xs text-cyan-400">Активные</p>
+          <p className="text-2xl font-bold mt-1 text-cyan-400">{activeCount}</p>
+        </div>
+
+        <div className={`min-w-0 w-full box-border rounded-xl border p-3 ${mobileCard}`}>
+          <p className="text-xs text-emerald-400">Выполнено</p>
+          <p className="text-2xl font-bold mt-1 text-emerald-400">{completedCount}</p>
+        </div>
+
+        <div className={`min-w-0 w-full box-border rounded-xl border p-3 ${mobileCard}`}>
+          <p className="text-xs text-rose-400">Не выполнено</p>
+          <p className="text-2xl font-bold mt-1 text-rose-400">{notCompletedCount}</p>
+        </div>
+      </div>
+
       {error && (
-        <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm break-words">
+        <div className="w-full min-w-0 mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm break-words md:rounded-lg">
           {error}
         </div>
       )}
 
-      {/* Поиск */}
-      <div className="mb-4 max-w-md">
+      <div className="w-full min-w-0 mb-4 max-w-md">
         <SearchBar
           value={searchQuery}
           onChange={setSearchQuery}
@@ -426,53 +445,34 @@ export default function Tasks({
         />
       </div>
 
-      {/* Фильтры */}
-      <div className="flex flex-nowrap gap-2 mb-4 overflow-x-auto pb-2">
-        {(
-          ['all', 'active', 'completed', 'notCompleted'] as const
-        ).map((f) => (
+      <div className="w-full min-w-0 flex gap-2 mb-4 overflow-x-auto overscroll-x-contain pb-2 md:flex-wrap md:overflow-visible">
+        {filterOptions.map((option) => (
           <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 md:py-1.5 rounded-xl md:rounded-lg text-xs sm:text-sm transition ${
-              filter === f ? filterActive : filterInactive
+            key={option.value}
+            onClick={() => setFilter(option.value)}
+            className={`flex-shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm transition border md:border-transparent ${
+              filter === option.value
+                ? 'bg-gradient-to-r from-indigo-500/15 to-purple-500/15 text-indigo-400 border-indigo-400/40 md:bg-gradient-to-r md:from-indigo-50 md:to-purple-50 md:text-indigo-700 md:border-indigo-200'
+                : darkTheme
+                ? 'bg-[#111a2d] border-[#263653] text-slate-400 hover:text-white md:bg-transparent md:border-transparent md:text-gray-600'
+                : 'bg-white border-slate-200 text-gray-600 hover:bg-slate-100 md:bg-transparent md:border-transparent'
             }`}
           >
-            {f === 'all'
-              ? 'Все'
-              : f === 'active'
-              ? 'Активные'
-              : f === 'completed'
-              ? 'Выполненные'
-              : 'Не выполнены'}
+            {option.label}
+            <span className="ml-1.5 opacity-70">{option.count}</span>
           </button>
         ))}
       </div>
 
-      {/* Список задач */}
-      <div className="min-h-0 md:max-h-[65vh] md:min-h-[220px] md:overflow-y-auto md:overscroll-contain pr-1 md:pr-2 space-y-3">
-
+      <div className="w-full max-w-full min-w-0 max-h-[65vh] min-h-[220px] overflow-y-auto overscroll-contain pr-1 md:pr-2 space-y-3">
         {loading ? (
-          <div className={`text-center py-12 rounded-2xl border ${cardStyle} ${secondaryColor}`}>
+          <div className={`w-full min-w-0 box-border text-center py-12 rounded-xl border ${mobileCard} md:card-light md:border-0 md:text-gray-500`}>
             Загружаем задачи...
           </div>
         ) : filteredTasks.length === 0 ? (
-          <div className={`text-center py-12 rounded-2xl border ${cardStyle}`}>
-            <svg
-              className={`w-16 h-16 mx-auto mb-4 ${darkTheme ? 'text-slate-600' : 'text-gray-400'}`}
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1}
-                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-              />
-            </svg>
-
-            <p className={secondaryColor}>
+          <div className={`w-full min-w-0 box-border text-center py-12 rounded-xl border ${mobileCard} md:card-light md:border-0`}>
+            <div className="text-3xl mb-3">📋</div>
+            <p className={mobileMuted}>
               {searchQuery || filter !== 'all'
                 ? 'Задачи не найдены'
                 : 'Задач пока нет'}
@@ -482,7 +482,7 @@ export default function Tasks({
           filteredTasks.map((task) => {
             const creator =
               task.creatorId === user.id
-                ? user.name || user.email
+                ? user.name || user.email || 'Вы'
                 : profiles[task.creatorId] || 'Сотрудник';
 
             const assignee =
@@ -493,6 +493,16 @@ export default function Tasks({
               isManager || task.assigneeId === user.id;
 
             const canDelete = isManager;
+
+            const statusColor = task.completed
+              ? 'border-green-500'
+              : task.notCompleted
+              ? 'border-red-500'
+              : isOverdue(task)
+              ? 'border-orange-400'
+              : darkTheme
+              ? 'border-[#263653]'
+              : 'border-gray-200';
 
             return (
               <div
@@ -506,31 +516,16 @@ export default function Tasks({
                     setSelectedTask(task);
                   }
                 }}
-                className={`rounded-2xl border p-3.5 md:p-4 transition hover-lift cursor-pointer ${
-                  cardStyle
-                } ${
-                  task.completed
-                    ? darkTheme
-                      ? 'border-green-500/50'
-                      : 'border-green-300'
-                    : task.notCompleted
-                    ? darkTheme
-                      ? 'border-red-500/50'
-                      : 'border-red-300'
-                    : isOverdue(task)
-                    ? darkTheme
-                      ? 'border-orange-500/50'
-                      : 'border-orange-300'
-                    : darkTheme
-                    ? 'border-blue-500/40'
-                    : 'border-blue-200'
-                }`}
+                className={`w-full max-w-full min-w-0 box-border rounded-xl border p-3 sm:p-4 transition hover-lift cursor-pointer ${statusColor} ${mobileCard} ${
+                  darkTheme
+                    ? 'hover:bg-[#17243c] md:hover:bg-white'
+                    : 'hover:bg-slate-50'
+                } md:card-light md:rounded-xl md:p-4 md:text-gray-800`}
               >
-                <div className="flex items-start gap-3">
-
-                  {/* Статус задачи */}
+                <div className="w-full min-w-0 flex items-start gap-3">
                   {canChangeStatus ? (
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
 
@@ -546,8 +541,8 @@ export default function Tasks({
                           : task.notCompleted
                           ? 'bg-red-500 border-red-500'
                           : darkTheme
-                          ? 'bg-transparent border-slate-500 hover:border-blue-400'
-                          : 'bg-transparent border-gray-500 hover:border-blue-400'
+                          ? 'border-slate-500 hover:border-indigo-400'
+                          : 'border-gray-400 hover:border-indigo-500'
                       }`}
                       title={
                         task.completed || task.notCompleted
@@ -579,8 +574,8 @@ export default function Tasks({
                           : task.notCompleted
                           ? 'bg-red-500 border-red-500'
                           : darkTheme
-                          ? 'bg-transparent border-slate-500'
-                          : 'bg-transparent border-gray-400'
+                          ? 'border-slate-600'
+                          : 'border-gray-300'
                       }`}
                     >
                       {task.completed && (
@@ -603,96 +598,95 @@ export default function Tasks({
 
                   <div className="flex-1 min-w-0">
                     <h4
-                      className={`font-semibold text-sm md:text-base break-words ${
+                      className={`font-semibold break-words ${
                         task.completed
                           ? 'text-gray-400 line-through'
                           : task.notCompleted
-                          ? 'text-red-500'
-                          : titleColor
+                          ? 'text-red-400 md:text-red-700'
+                          : darkTheme
+                          ? 'text-slate-100 md:text-gray-800'
+                          : 'text-gray-800'
                       }`}
                     >
                       {task.title}
                     </h4>
 
                     {task.description && (
-                      <p className={`text-sm mt-1 whitespace-pre-wrap break-words ${
-                        darkTheme ? 'text-slate-300' : 'text-gray-600'
-                      }`}>
+                      <p
+                        className={`text-sm mt-1 whitespace-pre-wrap break-words ${
+                          darkTheme
+                            ? 'text-slate-400 md:text-gray-600'
+                            : 'text-gray-600'
+                        }`}
+                      >
                         {task.description}
                       </p>
                     )}
 
-                    <div className="flex flex-col sm:flex-row sm:flex-wrap gap-y-1 sm:gap-x-4 mt-3 text-xs">
-
-                      <span className={darkTheme ? 'text-purple-300' : 'text-purple-600'}>
-                        Исполнитель: {assignee}
+                    <div className="flex flex-col gap-1.5 mt-3 text-xs">
+                      <span className="text-purple-400 md:text-purple-600 break-words">
+                        <span className="opacity-70">Исполнитель:</span> {assignee}
                       </span>
 
-                      <span className={secondaryColor}>
-                        Создана: {formatMSKDateTime(task.createdAt)}
+                      <span className={darkTheme ? 'text-slate-400 md:text-gray-500' : 'text-gray-500'}>
+                        <span className="opacity-70">Создана:</span> {formatMSKDateTime(task.createdAt)}
                       </span>
 
                       <span
-                        className={
+                        className={`${
                           isOverdue(task)
-                            ? 'text-red-500 font-semibold'
-                            : secondaryColor
-                        }
+                            ? 'text-red-400 font-semibold md:text-red-600'
+                            : darkTheme
+                            ? 'text-slate-400 md:text-gray-500'
+                            : 'text-gray-500'
+                        }`}
                       >
-                        Срок: {formatMSKDateTime(task.deadline)}
+                        <span className="opacity-70">Срок:</span> {formatMSKDateTime(task.deadline)}
 
                         {isOverdue(task) && (
                           <span className="inline-flex items-center ml-1">
-                            <span className="text-red-500 text-base animate-pulse">
-                              ❗
-                            </span>
-                            <span className="text-red-500 text-xs ml-1">
+                            <span className="text-red-500 text-base animate-pulse">❗</span>
+                            <span className="text-red-400 text-xs ml-1 md:text-red-600">
                               Просрочено
                             </span>
                           </span>
                         )}
                       </span>
 
-                      <span className={secondaryColor}>
-                        От: {creator}
+                      <span className={darkTheme ? 'text-slate-400 md:text-gray-500' : 'text-gray-500'}>
+                        <span className="opacity-70">От:</span> {creator}
                       </span>
 
                       {task.completed && task.completedAt && (
-                        <span className="text-green-500">
+                        <span className="text-green-400 md:text-green-600">
                           ✓ Выполнено: {formatMSKDateTime(task.completedAt)}
                         </span>
                       )}
 
                       {task.notCompleted && (
-                        <span className="text-red-500 font-medium">
+                        <span className="text-red-400 font-medium md:text-red-600">
                           Не выполнена
                         </span>
                       )}
                     </div>
 
-                    <p className={`text-xs mt-3 ${
-                      darkTheme ? 'text-blue-300' : 'text-indigo-500'
-                    }`}>
+                    <p className="text-xs text-indigo-400 md:text-indigo-500 mt-3">
                       Нажмите, чтобы открыть карточку задачи
                     </p>
                   </div>
 
-                  {/* Удаление */}
                   {canDelete && (
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         void handleDelete(task.id);
                       }}
-                      className={`rounded-lg p-2 transition flex-shrink-0 ${
-                        darkTheme
-                          ? 'text-slate-500 hover:text-red-400 hover:bg-red-500/10'
-                          : 'text-gray-400 hover:text-red-500 hover:bg-red-50'
-                      }`}
+                      className="text-slate-500 hover:text-red-400 transition p-2 md:p-1 md:text-gray-400 md:hover:text-red-500 flex-shrink-0"
                       title="Удалить"
                     >
                       <svg
-                        className="w-4 h-4"
+                        className="w-5 h-5 md:w-4 md:h-4"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -781,14 +775,18 @@ function CreateTaskModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 md:p-4">
-      <div className={`rounded-2xl border w-full max-w-md p-4 md:p-6 max-h-[90vh] overflow-y-auto ${
-        darkTheme
-          ? 'bg-[#151d31] border-white/10'
-          : 'bg-white border-gray-200'
-      }`}>
-        <h3 className={`text-xl font-bold mb-5 ${
-          darkTheme ? 'text-white' : 'text-gray-800'
-        }`}>
+      <div
+        className={`rounded-2xl border w-full max-w-md p-4 md:p-6 max-h-[90vh] overflow-y-auto ${
+          darkTheme
+            ? 'bg-[#151d31] border-white/10'
+            : 'bg-white border-gray-200'
+        }`}
+      >
+        <h3
+          className={`text-xl font-bold mb-5 ${
+            darkTheme ? 'text-white' : 'text-gray-800'
+          }`}
+        >
           Новая задача
         </h3>
 

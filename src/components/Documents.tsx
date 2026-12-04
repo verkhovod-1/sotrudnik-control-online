@@ -5,7 +5,7 @@ import { formatMSKDateTime, findUserById } from '../store';
 import { supabase } from '../lib/supabase';
 import SearchBar from './SearchBar';
 import FileUpload, { FileDisplay } from './FileUpload';
-import { formatFileSize, getFileIcon } from '../utils/files';
+import { formatFileSize } from '../utils/files';
 
 interface DocumentsProps {
   user: User;
@@ -37,6 +37,69 @@ const categories: {
   { id: 'payments', label: 'Платёжные документы', icon: '💰' },
   { id: 'other', label: 'Разное', icon: '📁' },
 ];
+
+function FileFormatIcon({ fileName }: { fileName: string }) {
+  const extension =
+    fileName.split('.').pop()?.toLowerCase() || '';
+
+  const formats: Record<string, { label: string; color: string }> = {
+    doc: { label: 'DOC', color: 'text-blue-600' },
+    docx: { label: 'DOCX', color: 'text-blue-600' },
+    pdf: { label: 'PDF', color: 'text-red-600' },
+    xls: { label: 'XLS', color: 'text-green-600' },
+    xlsx: { label: 'XLSX', color: 'text-green-600' },
+    ppt: { label: 'PPT', color: 'text-orange-600' },
+    pptx: { label: 'PPTX', color: 'text-orange-600' },
+    jpg: { label: 'JPG', color: 'text-purple-600' },
+    jpeg: { label: 'JPEG', color: 'text-purple-600' },
+    png: { label: 'PNG', color: 'text-purple-600' },
+    gif: { label: 'GIF', color: 'text-purple-600' },
+    webp: { label: 'WEBP', color: 'text-purple-600' },
+    txt: { label: 'TXT', color: 'text-gray-600' },
+    csv: { label: 'CSV', color: 'text-green-600' },
+    zip: { label: 'ZIP', color: 'text-amber-600' },
+    rar: { label: 'RAR', color: 'text-amber-600' },
+    mp3: { label: 'MP3', color: 'text-pink-600' },
+    wav: { label: 'WAV', color: 'text-pink-600' },
+    mp4: { label: 'MP4', color: 'text-indigo-600' },
+  };
+
+  const format = formats[extension];
+  const label =
+    format?.label ||
+    (extension ? extension.slice(0, 5).toUpperCase() : 'FILE');
+  const color = format?.color || 'text-gray-500';
+
+  return (
+    <div
+      className={`relative w-12 h-14 flex-shrink-0 ${color}`}
+      title={`Формат файла: ${label}`}
+    >
+      <svg
+        viewBox="0 0 48 56"
+        className="w-full h-full"
+        fill="none"
+      >
+        <path
+          d="M7 2.5H29L41 14.5V51.5C41 52.6 40.1 53.5 39 53.5H9C7.9 53.5 7 52.6 7 51.5V2.5Z"
+          fill="white"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <path
+          d="M29 2.5V14.5H41"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+      </svg>
+
+      <span className="absolute bottom-2 left-0 right-0 text-center text-[9px] font-extrabold tracking-tight">
+        {label}
+      </span>
+    </div>
+  );
+}
 
 function mapCloudDocument(doc: CloudDocument): Document {
   return {
@@ -224,7 +287,6 @@ export default function Documents({ user }: DocumentsProps) {
             <div className="space-y-2">
               {documents.map((doc) => {
                 const uploader = findUserById(doc.uploadedBy);
-                const icon = getFileIcon(doc.fileName);
                 const size = doc.fileSize
                   ? formatFileSize(doc.fileSize)
                   : '';
@@ -234,9 +296,7 @@ export default function Documents({ user }: DocumentsProps) {
                     key={doc.id}
                     className="card-light rounded-xl p-4 flex items-center gap-4 hover-lift"
                   >
-                    <div className="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center text-2xl flex-shrink-0">
-                      {icon}
-                    </div>
+                    <FileFormatIcon fileName={doc.fileName} />
 
                     <div className="flex-1 min-w-0">
                       <p className="text-gray-800 font-medium truncate">

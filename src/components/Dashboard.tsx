@@ -164,15 +164,59 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
     id: Section | 'new-task';
     label: string;
     icon: string;
+    description: string;
+    accent: string;
   }[] = [
-    { id: 'tasks', label: 'Мои задачи', icon: '📋' },
-    { id: 'new-task', label: 'Новая задача', icon: '➕' },
-    { id: 'all-tasks', label: 'Все задачи', icon: '👥' },
-    { id: 'documents', label: 'Документы и файлы', icon: '📁' },
-    { id: 'chat', label: 'Чат', icon: '💬' },
-    { id: 'calendar', label: 'Календарь', icon: '📅' },
+    {
+      id: 'tasks',
+      label: 'Мои задачи',
+      icon: '📋',
+      description: 'Контроль текущих задач',
+      accent: 'from-blue-500 to-cyan-400',
+    },
+    {
+      id: 'new-task',
+      label: 'Новая задача',
+      icon: '✚',
+      description: 'Создать и назначить задачу',
+      accent: 'from-violet-500 to-fuchsia-500',
+    },
+    {
+      id: 'all-tasks',
+      label: 'Все задачи',
+      icon: '👥',
+      description: 'Общий список задач',
+      accent: 'from-indigo-500 to-blue-500',
+    },
+    {
+      id: 'documents',
+      label: 'Документы и файлы',
+      icon: '📁',
+      description: 'Рабочие документы',
+      accent: 'from-emerald-500 to-teal-400',
+    },
+    {
+      id: 'chat',
+      label: 'Чат',
+      icon: '💬',
+      description: 'Общение с командой',
+      accent: 'from-cyan-500 to-blue-500',
+    },
+    {
+      id: 'calendar',
+      label: 'Календарь',
+      icon: '📅',
+      description: 'События и заметки',
+      accent: 'from-amber-500 to-orange-400',
+    },
     ...(canManage
-      ? [{ id: 'admin' as Section, label: 'Управление', icon: '⚙️' }]
+      ? [{
+          id: 'admin' as Section,
+          label: 'Управление',
+          icon: '⚙️',
+          description: 'Настройки и сотрудники',
+          accent: 'from-orange-500 to-red-400',
+        }]
       : []),
   ];
 
@@ -195,38 +239,48 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
 
         {/* МОБИЛЬНАЯ ГЛАВНАЯ */}
         {mobileHome && (
-          <div className="md:hidden h-full min-h-0 overflow-y-auto px-4 py-5 flex flex-col">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <img
-                  src={`${import.meta.env.BASE_URL}logo.svg`}
-                  alt="Логотип Синхрон"
-                  className="w-16 h-16 rounded-2xl object-contain"
-                />
-                <div>
-                  <h1 className="text-gray-800 font-bold text-2xl">
+          <div className="md:hidden h-full min-h-0 overflow-y-auto relative bg-[#090d1b] text-white px-4 pt-5 pb-6 flex flex-col">
+
+            {/* Декоративные свечения */}
+            <div className="absolute top-[-100px] right-[-100px] w-72 h-72 rounded-full bg-blue-600/20 blur-[90px] pointer-events-none" />
+            <div className="absolute top-[300px] left-[-120px] w-64 h-64 rounded-full bg-purple-600/15 blur-[90px] pointer-events-none" />
+            <div className="absolute bottom-[-100px] right-[-80px] w-64 h-64 rounded-full bg-indigo-600/15 blur-[90px] pointer-events-none" />
+
+            {/* Верхняя панель */}
+            <div className="relative z-10 flex items-center justify-between mb-7">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500/30 to-purple-600/30 border border-white/15 shadow-lg shadow-blue-900/30 flex items-center justify-center flex-shrink-0">
+                  <img
+                    src={`${import.meta.env.BASE_URL}logo.svg`}
+                    alt="Логотип Синхрон"
+                    className="w-11 h-11 object-contain"
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <h1 className="text-white font-bold text-2xl tracking-wide">
                     Синхрон
                   </h1>
-                  <p className="text-gray-500 text-xs">
+                  <p className="text-blue-200/60 text-[10px] uppercase tracking-[0.2em]">
                     Управление задачами
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-2 flex-shrink-0">
                 <button
                   onClick={() => setDarkTheme((previous) => !previous)}
-                  className="p-3 rounded-xl text-gray-600 hover:bg-gray-200/70 transition"
+                  className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-blue-100 hover:bg-white/10 transition"
                   title={darkTheme ? 'Светлая тема' : 'Тёмная тема'}
                   aria-label="Переключить тему"
                 >
                   {darkTheme ? (
-                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <circle cx="12" cy="12" r="4" strokeWidth="2" />
                       <path strokeLinecap="round" strokeWidth="2" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
                     </svg>
                   ) : (
-                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.5 14.5A8.5 8.5 0 019.5 3.5a8.5 8.5 0 1011 11z" />
                     </svg>
                   )}
@@ -234,58 +288,132 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
 
                 <button
                   onClick={onLogout}
-                  className="p-3 rounded-xl text-gray-600 hover:text-red-500 hover:bg-gray-200/70 transition"
+                  className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-white/60 hover:text-red-300 hover:bg-red-500/10 transition"
                   title="Выйти"
                   aria-label="Выйти из аккаунта"
                 >
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                   </svg>
                 </button>
               </div>
             </div>
 
-            {/* Аккаунт */}
-            <div className="card-light rounded-2xl border border-gray-200 p-4 mb-6 shadow-sm">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-400 to-purple-600 flex items-center justify-center text-white text-lg font-bold shadow-md">
+            {/* Приветствие */}
+            <div className="relative z-10 mb-5">
+              <p className="text-blue-300/70 text-xs uppercase tracking-[0.2em] mb-1">
+                Рабочее пространство
+              </p>
+              <h2 className="text-white text-2xl font-bold leading-tight">
+                Добро пожаловать!
+              </h2>
+              <p className="text-slate-400 text-sm mt-1">
+                Всё важное для работы — в одном месте.
+              </p>
+            </div>
+
+            {/* Карточка аккаунта */}
+            <div className="relative z-10 mb-6 rounded-2xl border border-white/10 bg-gradient-to-br from-[#182440] to-[#11172a] p-4 shadow-xl shadow-black/20 overflow-hidden">
+              <div className="absolute top-0 right-0 w-36 h-36 bg-blue-500/10 rounded-full blur-3xl" />
+
+              <div className="relative flex items-center gap-3">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-xl font-bold shadow-lg shadow-blue-900/40 flex-shrink-0">
                   {user.name.charAt(0)}
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <p className="text-gray-800 font-semibold truncate">
+                  <p className="text-white font-semibold text-base truncate">
                     {user.name}
                   </p>
-                  <p className="text-gray-500 text-xs truncate">
+                  <p className="text-slate-400 text-xs truncate mt-0.5">
                     {user.email}
                   </p>
-                  <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded-full border ${getRoleColor(user.role)}`}>
+                  <span className="inline-flex mt-2 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-blue-400/10 text-blue-200 border border-blue-300/20">
                     {getRoleLabel(user.role)}
                   </span>
                 </div>
+
+                <div className="text-blue-300/70">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 5l7 7-7 7" />
+                  </svg>
+                </div>
               </div>
 
-              <div className="flex justify-between items-center mt-4 pt-3 border-t border-gray-200">
-                <span className="text-gray-500 text-xs">
-                  {currentDate}
-                </span>
-                <span className="text-gray-600 text-xs font-medium">
-                  МСК {currentTime}
-                </span>
+              <div className="relative flex justify-between items-center mt-4 pt-3 border-t border-white/10">
+                <div>
+                  <p className="text-slate-500 text-[10px] uppercase tracking-wider">
+                    Сегодня
+                  </p>
+                  <p className="text-slate-300 text-xs mt-1">
+                    {currentDate}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-slate-500 text-[10px] uppercase tracking-wider">
+                    Московское время
+                  </p>
+                  <p className="text-blue-200 text-sm font-semibold tabular-nums mt-1">
+                    {currentTime}
+                  </p>
+                </div>
               </div>
             </div>
 
-            {/* Мобильное меню */}
-            <div className="mb-3">
-              <h2 className="text-gray-800 font-bold text-lg">
-                Разделы
-              </h2>
-              <p className="text-gray-500 text-xs mt-1">
-                Выберите нужный раздел
-              </p>
+            {/* Быстрая статистика */}
+            <div className="relative z-10 grid grid-cols-2 gap-3 mb-7">
+              <div className="rounded-2xl border border-blue-400/20 bg-blue-500/[0.09] p-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-blue-200/70 text-xs">
+                    Активные задачи
+                  </span>
+                  <span className="w-8 h-8 rounded-xl bg-blue-400/15 flex items-center justify-center text-base">
+                    📋
+                  </span>
+                </div>
+                <p className="text-white text-2xl font-bold mt-2 tabular-nums">
+                  {activeTaskCount}
+                </p>
+                <p className="text-blue-200/50 text-[10px] mt-1">
+                  Назначено вам
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-purple-400/20 bg-purple-500/[0.09] p-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-purple-200/70 text-xs">
+                    Сообщения
+                  </span>
+                  <span className="w-8 h-8 rounded-xl bg-purple-400/15 flex items-center justify-center text-base">
+                    💬
+                  </span>
+                </div>
+                <p className="text-white text-2xl font-bold mt-2 tabular-nums">
+                  {unreadMessages}
+                </p>
+                <p className="text-purple-200/50 text-[10px] mt-1">
+                  Непрочитанные
+                </p>
+              </div>
             </div>
 
-            <nav className="flex flex-col gap-2 pb-5">
+            {/* Заголовок меню */}
+            <div className="relative z-10 flex items-end justify-between mb-3">
+              <div>
+                <h2 className="text-white text-lg font-bold">
+                  Рабочие разделы
+                </h2>
+                <p className="text-slate-500 text-xs mt-1">
+                  Выберите нужный инструмент
+                </p>
+              </div>
+              <span className="text-slate-600 text-[10px] uppercase tracking-wider">
+                Меню
+              </span>
+            </div>
+
+            {/* Меню */}
+            <nav className="relative z-10 flex flex-col gap-2.5 pb-5">
               {mobileMenuItems.map((item) => {
                 const badgeCount =
                   item.id === 'tasks'
@@ -303,53 +431,39 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                         ? handleCreateTask()
                         : handleSectionChange(item.id)
                     }
-                    className={`w-full flex items-center gap-4 p-4 rounded-2xl border transition-all duration-200 text-left active:scale-[0.98] ${
-                      item.id === 'new-task'
-                        ? 'card-light border-indigo-300 shadow-sm'
-                        : 'card-light border-gray-200 hover:border-indigo-300 hover:shadow-sm'
-                    }`}
+                    className="group relative w-full flex items-center gap-3.5 p-3 rounded-2xl border border-white/[0.09] bg-gradient-to-r from-[#182139] to-[#11182a] shadow-lg shadow-black/10 text-left transition-all duration-200 active:scale-[0.98] hover:border-blue-400/30 hover:from-[#202d4b] hover:to-[#171e35]"
                   >
-                    <span className={`w-12 h-12 flex items-center justify-center rounded-xl text-2xl flex-shrink-0 ${
-                      item.id === 'new-task'
-                        ? 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white'
-                        : 'bg-indigo-50'
-                    }`}>
+                    <span className={`w-12 h-12 flex items-center justify-center rounded-xl bg-gradient-to-br ${item.accent} shadow-lg text-xl flex-shrink-0`}>
                       {item.icon}
                     </span>
 
                     <span className="flex-1 min-w-0">
-                      <span className="block text-gray-800 font-semibold text-sm">
+                      <span className="block text-slate-100 font-semibold text-sm">
                         {item.label}
                       </span>
-                      {item.id === 'tasks' && (
-                        <span className="block text-gray-500 text-xs mt-1">
-                          Ваши текущие задачи
-                        </span>
-                      )}
-                      {item.id === 'new-task' && (
-                        <span className="block text-gray-500 text-xs mt-1">
-                          Создать новую задачу
-                        </span>
-                      )}
+                      <span className="block text-slate-500 text-[11px] mt-1 truncate">
+                        {item.description}
+                      </span>
                     </span>
 
                     {badgeCount > 0 && (
-                      <span className="bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs font-bold rounded-full min-w-6 h-6 px-1.5 flex items-center justify-center">
+                      <span className="bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs font-bold rounded-full min-w-6 h-6 px-1.5 flex items-center justify-center shadow-lg shadow-red-950/30">
                         {badgeCount > 99 ? '99+' : badgeCount}
                       </span>
                     )}
 
-                    <svg className="w-5 h-5 text-gray-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                    <svg className="w-5 h-5 text-slate-600 group-hover:text-blue-300 transition flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M9 5l7 7-7 7" />
                     </svg>
                   </button>
                 );
               })}
             </nav>
 
-            <div className="mt-auto pt-4 text-center">
-              <p className="text-gray-400 text-xs">
-                Синхрон · {currentDate}
+            {/* Нижняя подпись */}
+            <div className="relative z-10 mt-auto pt-3 border-t border-white/[0.07] text-center">
+              <p className="text-slate-600 text-[10px] tracking-wider">
+                СИНХРОН · РАБОЧЕЕ ПРОСТРАНСТВО
               </p>
             </div>
           </div>
@@ -418,7 +532,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
               {darkTheme ? (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <circle cx="12" cy="12" r="4" strokeWidth="2" />
-                  <path strokeLinecap="round" strokeWidth="2" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3 1.42-1.42" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3 1.42-1.42" />
                 </svg>
               ) : (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -177,7 +177,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
   ];
 
   return (
-    <div className="min-h-screen flex decorative-bg relative">
+    <div className="h-screen md:min-h-screen md:h-auto overflow-hidden md:overflow-visible flex decorative-bg relative">
 
       {/* Боковое меню компьютера */}
       <div className="hidden md:block">
@@ -191,11 +191,11 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         />
       </div>
 
-      <div className={`flex-1 flex flex-col min-h-screen relative z-10 ${getSectionBackground(activeSection)} transition-colors duration-300`}>
+      <div className={`flex-1 flex flex-col min-h-0 md:min-h-screen relative z-10 ${getSectionBackground(activeSection)} transition-colors duration-300`}>
 
         {/* МОБИЛЬНАЯ ГЛАВНАЯ */}
         {mobileHome && (
-          <div className="md:hidden min-h-screen px-4 py-5 flex flex-col">
+          <div className="md:hidden h-full min-h-0 overflow-y-auto px-4 py-5 flex flex-col">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
                 <img
@@ -357,7 +357,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
 
         {/* МОБИЛЬНАЯ ШАПКА РАЗДЕЛА */}
         {!mobileHome && (
-          <header className="md:hidden card-light border-b border-gray-200 px-3 py-3 flex items-center gap-3 sticky top-0 z-20">
+          <header className="md:hidden card-light border-b border-gray-200 px-3 py-3 flex items-center gap-3 sticky top-0 z-20 flex-shrink-0">
             <button
               onClick={handleMobileHome}
               className="p-2 rounded-xl text-indigo-600 hover:bg-indigo-50 transition"
@@ -418,7 +418,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
               {darkTheme ? (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <circle cx="12" cy="12" r="4" strokeWidth="2" />
-                  <path strokeLinecap="round" strokeWidth="2" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+                  <path strokeLinecap="round" strokeWidth="2" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42" />
                 </svg>
               ) : (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -451,17 +451,17 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         </header>
 
         {/* СОДЕРЖИМОЕ РАЗДЕЛОВ */}
-        <main className={`flex-1 overflow-auto p-3 md:p-6 ${mobileHome ? 'hidden md:block' : 'block'}`}>
+        <main className={`flex-1 min-h-0 overflow-y-auto p-3 md:p-6 ${mobileHome ? 'hidden md:block' : 'block'}`}>
           {activeSection === 'tasks' && (
             <Tasks
-  user={user}
-  createTaskRequest={createTaskRequest}
-  onCancelCreate={() => {
-    if (window.matchMedia('(max-width: 767px)').matches) {
-      setMobileHome(true);
-    }
-  }}
-/>
+              user={user}
+              createTaskRequest={createTaskRequest}
+              onCancelCreate={() => {
+                if (window.matchMedia('(max-width: 767px)').matches) {
+                  setMobileHome(true);
+                }
+              }}
+            />
           )}
 
           {activeSection === 'all-tasks' && <AllTasks user={user} />}

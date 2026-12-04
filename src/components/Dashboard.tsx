@@ -454,9 +454,14 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         <main className={`flex-1 overflow-auto p-3 md:p-6 ${mobileHome ? 'hidden md:block' : 'block'}`}>
           {activeSection === 'tasks' && (
             <Tasks
-              user={user}
-              createTaskRequest={createTaskRequest}
-            />
+  user={user}
+  createTaskRequest={createTaskRequest}
+  onCancelCreate={() => {
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      setMobileHome(true);
+    }
+  }}
+/>
           )}
 
           {activeSection === 'all-tasks' && <AllTasks user={user} />}

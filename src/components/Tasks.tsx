@@ -756,12 +756,10 @@ function CreateTaskModal({
   const [saving, setSaving] = useState(false);
 
   const fieldStyle = darkTheme
-    ? 'bg-[#0d1528] border-slate-600 text-white placeholder:text-slate-500'
-    : 'bg-white border-gray-300 text-gray-800';
+    ? 'bg-[#0d1528] border-[#344563] text-white placeholder:text-slate-500 focus:border-indigo-400'
+    : 'bg-slate-50 border-slate-200 text-gray-800 placeholder:text-gray-400 focus:border-indigo-400';
 
-  const labelStyle = darkTheme
-    ? 'text-slate-300'
-    : 'text-gray-700';
+  const labelStyle = darkTheme ? 'text-slate-300' : 'text-slate-700';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -769,98 +767,188 @@ function CreateTaskModal({
     if (!title.trim() || !deadline || !assigneeId || saving) return;
 
     setSaving(true);
-    await onCreate(title, description, deadline, assigneeId);
-    setSaving(false);
+
+    try {
+      await onCreate(title, description, deadline, assigneeId);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 md:p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4"
+      onClick={saving ? undefined : onClose}
+    >
       <div
-        className={`rounded-2xl border w-full max-w-md p-4 md:p-6 max-h-[90vh] overflow-y-auto ${
+        onClick={(e) => e.stopPropagation()}
+        className={`relative w-full sm:max-w-lg max-h-[94dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border shadow-2xl ${
           darkTheme
-            ? 'bg-[#151d31] border-white/10'
-            : 'bg-white border-gray-200'
+            ? 'bg-[#151e32] border-white/10 text-white'
+            : 'bg-white border-slate-200 text-gray-800'
         }`}
       >
-        <h3
-          className={`text-xl font-bold mb-5 ${
-            darkTheme ? 'text-white' : 'text-gray-800'
-          }`}
-        >
-          Новая задача
-        </h3>
+        <div className="sticky top-0 z-10 px-5 pt-5 pb-4 sm:px-7 sm:pt-6 border-b border-white/10 bg-inherit">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                  <svg
+                    className="w-6 h-6 text-white"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 5v14m-7-7h14"
+                    />
+                  </svg>
+                </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className={`block text-sm mb-1 ${labelStyle}`}>
-              Название задачи
-            </label>
+                <div>
+                  <h3 className="text-xl font-bold">
+                    Новая задача
+                  </h3>
+                  <p className={`text-xs mt-1 ${
+                    darkTheme ? 'text-slate-400' : 'text-slate-500'
+                  }`}>
+                    Заполните информацию о задаче
+                  </p>
+                </div>
+              </div>
+            </div>
 
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className={`w-full px-3 py-3 md:py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 ${fieldStyle}`}
-              required
-            />
-          </div>
-
-          <div>
-            <label className={`block text-sm mb-1 ${labelStyle}`}>
-              Описание
-            </label>
-
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className={`w-full px-3 py-3 md:py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 ${fieldStyle}`}
-              rows={3}
-            />
-          </div>
-
-          <div>
-            <label className={`block text-sm mb-1 ${labelStyle}`}>
-              Кому назначить
-            </label>
-
-            <select
-              value={assigneeId}
-              onChange={(e) => setAssigneeId(e.target.value)}
-              className={`w-full px-3 py-3 md:py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 ${fieldStyle}`}
-              required
-            >
-              {assignees.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.full_name?.trim() || 'Сотрудник'}
-                  {person.id === currentUserId ? ' (Вы)' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className={`block text-sm mb-1 ${labelStyle}`}>
-              Срок исполнения
-            </label>
-
-            <input
-              type="datetime-local"
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-              className={`w-full px-3 py-3 md:py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 ${fieldStyle}`}
-              required
-            />
-          </div>
-
-          <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className={`flex-1 py-3 md:py-2 border rounded-xl transition disabled:opacity-50 ${
+              className={`w-9 h-9 flex-shrink-0 rounded-xl flex items-center justify-center transition disabled:opacity-40 ${
                 darkTheme
-                  ? 'border-slate-600 text-slate-300 hover:bg-white/5'
-                  : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                  ? 'text-slate-400 hover:bg-white/10 hover:text-white'
+                  : 'text-slate-400 hover:bg-slate-100 hover:text-gray-800'
+              }`}
+              aria-label="Закрыть"
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="px-5 py-5 sm:px-7 sm:py-6 space-y-5">
+          <div>
+            <label className={`block text-sm font-semibold mb-2 ${labelStyle}`}>
+              Название задачи
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Например, подготовить отчёт"
+              className={`w-full px-4 py-3.5 rounded-xl border outline-none transition focus:ring-2 focus:ring-indigo-500/20 ${fieldStyle}`}
+              required
+              autoFocus
+            />
+          </div>
+
+          <div>
+            <label className={`block text-sm font-semibold mb-2 ${labelStyle}`}>
+              Описание
+              <span className="font-normal opacity-60 ml-1">(необязательно)</span>
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Дополнительные детали и требования..."
+              rows={4}
+              className={`w-full px-4 py-3.5 rounded-xl border outline-none resize-y transition focus:ring-2 focus:ring-indigo-500/20 ${fieldStyle}`}
+            />
+          </div>
+
+          <div>
+            <label className={`block text-sm font-semibold mb-2 ${labelStyle}`}>
+              Исполнитель
+            </label>
+            <div className="relative">
+              <select
+                value={assigneeId}
+                onChange={(e) => setAssigneeId(e.target.value)}
+                className={`w-full appearance-none px-4 py-3.5 pr-11 rounded-xl border outline-none transition focus:ring-2 focus:ring-indigo-500/20 ${fieldStyle}`}
+                required
+              >
+                {assignees.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.full_name?.trim() || 'Сотрудник'}
+                    {person.id === currentUserId ? ' (Вы)' : ''}
+                  </option>
+                ))}
+              </select>
+              <svg
+                className={`absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none ${
+                  darkTheme ? 'text-slate-400' : 'text-slate-500'
+                }`}
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </div>
+            {assignees.length === 0 && (
+              <p className="text-xs text-rose-400 mt-2">
+                Список сотрудников пока не загружен
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className={`block text-sm font-semibold mb-2 ${labelStyle}`}>
+              Срок исполнения
+            </label>
+            <input
+              type="datetime-local"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+              className={`w-full min-w-0 px-4 py-3.5 rounded-xl border outline-none transition focus:ring-2 focus:ring-indigo-500/20 ${fieldStyle}`}
+              required
+            />
+            <p className={`text-xs mt-2 ${
+              darkTheme ? 'text-slate-500' : 'text-slate-400'
+            }`}>
+              Укажите дату и время, к которым задача должна быть выполнена
+            </p>
+          </div>
+
+          <div className={`flex flex-col-reverse sm:flex-row gap-3 pt-2 border-t ${
+            darkTheme ? 'border-white/10' : 'border-slate-100'
+          }`}>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className={`w-full sm:flex-1 py-3.5 rounded-xl font-semibold border transition disabled:opacity-50 ${
+                darkTheme
+                  ? 'border-[#3a4964] text-slate-300 hover:bg-white/5'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
               Отмена
@@ -869,9 +957,9 @@ function CreateTaskModal({
             <button
               type="submit"
               disabled={saving || assignees.length === 0}
-              className="flex-1 py-3 md:py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl hover:from-indigo-600 hover:to-purple-700 transition font-medium shadow-md disabled:opacity-50"
+              className="w-full sm:flex-1 py-3.5 rounded-xl font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/20 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {saving ? 'Сохраняем...' : 'Создать'}
+              {saving ? 'Сохраняем...' : 'Создать задачу'}
             </button>
           </div>
         </form>

@@ -801,15 +801,11 @@ function AddNoteModal({
             }`}>
               Время (необязательно)
             </label>
-            <input
-              type="time"
+
+            <TimeWheelPicker
               value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className={`w-full min-w-0 px-4 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
-                darkTheme
-                  ? 'bg-[#0b1324] border-[#344767] text-slate-100'
-                  : 'bg-white border-gray-300 text-gray-800'
-              }`}
+              onChange={setTime}
+              darkTheme={darkTheme}
             />
           </div>
 
@@ -1000,5 +996,217 @@ function NoteAttachButton({
         )}
       </button>
     </>
+  );
+}
+
+function TimeWheelPicker({
+  value,
+  onChange,
+  darkTheme,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  darkTheme: boolean;
+}) {
+  const initialHour = value ? Number(value.split(':')[0]) : 9;
+  const initialMinute = value ? Number(value.split(':')[1]) : 0;
+
+  const [hour, setHour] = useState(initialHour);
+  const [minute, setMinute] = useState(initialMinute);
+
+  useEffect(() => {
+    if (!value) return;
+
+    const [h, m] = value.split(':').map(Number);
+
+    if (Number.isInteger(h) && h >= 0 && h <= 23) {
+      setHour(h);
+    }
+
+    if (Number.isInteger(m) && m >= 0 && m <= 59) {
+      setMinute(m);
+    }
+  }, [value]);
+
+  const updateHour = (nextHour: number) => {
+    setHour(nextHour);
+    onChange(
+      `${String(nextHour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+    );
+  };
+
+  const updateMinute = (nextMinute: number) => {
+    setMinute(nextMinute);
+    onChange(
+      `${String(hour).padStart(2, '0')}:${String(nextMinute).padStart(2, '0')}`
+    );
+  };
+
+  const panelClass = darkTheme
+    ? 'bg-[#0b1324] border-[#344767]'
+    : 'bg-slate-50 border-slate-200';
+
+  return (
+    <div>
+      <div className={`rounded-2xl border p-3 ${panelClass}`}>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <div className="min-w-0">
+            <p className={`text-xs text-center mb-2 font-medium ${
+              darkTheme ? 'text-slate-400' : 'text-gray-500'
+            }`}>
+              Часы
+            </p>
+
+            <TimeWheelColumn
+              values={Array.from({ length: 24 }, (_, i) => i)}
+              selected={hour}
+              onChange={updateHour}
+              darkTheme={darkTheme}
+            />
+          </div>
+
+          <div className={`text-2xl font-bold mt-5 ${
+            darkTheme ? 'text-indigo-300' : 'text-indigo-600'
+          }`}>
+            :
+          </div>
+
+          <div className="min-w-0">
+            <p className={`text-xs text-center mb-2 font-medium ${
+              darkTheme ? 'text-slate-400' : 'text-gray-500'
+            }`}>
+              Минуты
+            </p>
+
+            <TimeWheelColumn
+              values={Array.from({ length: 60 }, (_, i) => i)}
+              selected={minute}
+              onChange={updateMinute}
+              darkTheme={darkTheme}
+            />
+          </div>
+        </div>
+
+        <div className={`text-center text-xs mt-2 ${
+          darkTheme ? 'text-slate-500' : 'text-gray-400'
+        }`}>
+          Прокрутите барабаны, чтобы выбрать время
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between mt-2">
+        <span className={`text-xs ${
+          darkTheme ? 'text-slate-400' : 'text-gray-500'
+        }`}>
+          {value ? 'Выбрано время:' : 'Время не задано'}
+        </span>
+
+        {value && (
+          <button
+            type="button"
+            onClick={() => {
+              setHour(9);
+              setMinute(0);
+              onChange('');
+            }}
+            className={`text-xs font-medium ${
+              darkTheme
+                ? 'text-indigo-300 hover:text-indigo-200'
+                : 'text-indigo-600 hover:text-indigo-700'
+            }`}
+          >
+            Сбросить
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TimeWheelColumn({
+  values,
+  selected,
+  onChange,
+  darkTheme,
+}: {
+  values: number[];
+  selected: number;
+  onChange: (value: number) => void;
+  darkTheme: boolean;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = selected * 44;
+    }
+  }, []);
+
+  const handleScroll = () => {
+    const element = scrollRef.current;
+    if (!element) return;
+
+    const index = Math.max(
+      0,
+      Math.min(
+        values.length - 1,
+        Math.round(element.scrollTop / 44)
+      )
+    );
+
+    const nextValue = values[index];
+
+    if (nextValue !== selected) {
+      onChange(nextValue);
+    }
+  };
+
+  return (
+    <div className="relative h-[176px]">
+      <div
+        className={`absolute inset-x-0 top-1/2 -translate-y-1/2 h-11 rounded-xl border pointer-events-none z-10 ${
+          darkTheme
+            ? 'bg-indigo-500/15 border-indigo-400/40'
+            : 'bg-indigo-50 border-indigo-200'
+        }`}
+      />
+
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="h-full overflow-y-auto snap-y snap-mandatory overscroll-contain text-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{
+          paddingTop: '66px',
+          paddingBottom: '66px',
+        }}
+      >
+        {values.map((number) => (
+          <div
+            key={number}
+            onClick={() => {
+              const element = scrollRef.current;
+              if (element) {
+                element.scrollTo({
+                  top: number * 44,
+                  behavior: 'smooth',
+                });
+              }
+              onChange(number);
+            }}
+            className={`h-11 snap-center flex items-center justify-center text-lg font-semibold tabular-nums cursor-pointer select-none transition-colors ${
+              number === selected
+                ? darkTheme
+                  ? 'text-indigo-200'
+                  : 'text-indigo-700'
+                : darkTheme
+                  ? 'text-slate-500'
+                  : 'text-gray-400'
+            }`}
+          >
+            {String(number).padStart(2, '0')}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

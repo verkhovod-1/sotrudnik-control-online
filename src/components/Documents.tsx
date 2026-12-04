@@ -126,6 +126,40 @@ export default function Documents({ user }: DocumentsProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [darkTheme, setDarkTheme] = useState(
+    document.documentElement.dataset.theme === 'dark'
+  );
+
+  useEffect(() => {
+    const updateTheme = () => {
+      setDarkTheme(
+        document.documentElement.dataset.theme === 'dark'
+      );
+    };
+
+    updateTheme();
+
+    const observer = new MutationObserver(updateTheme);
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  const mobileText = darkTheme
+    ? 'text-slate-100'
+    : 'text-gray-800';
+
+  const mobileMuted = darkTheme
+    ? 'text-slate-400'
+    : 'text-gray-500';
+
+  const mobileCard = darkTheme
+    ? 'bg-[#111a2d] border-[#263653] text-slate-100'
+    : 'bg-white border-slate-200 text-gray-800';
 
   const loadDocuments = async () => {
     setLoading(true);
@@ -216,50 +250,104 @@ export default function Documents({ user }: DocumentsProps) {
     await loadDocuments();
   };
 
+  const activeCategoryInfo = categories.find(
+    (category) => category.id === activeCategory
+  );
+
   return (
-    <div className="max-w-6xl mx-auto">
-      <div className="flex flex-col lg:flex-row gap-6">
-        <div className="lg:w-72 flex-shrink-0">
-          <div className="card-light rounded-xl p-3">
-            <h3 className="text-gray-800 font-semibold mb-3 px-2">
+    <div
+      className={`w-full max-w-full min-w-0 box-border overflow-x-hidden mx-auto min-h-full rounded-2xl md:max-w-6xl md:overflow-visible md:rounded-none ${
+        darkTheme
+          ? 'bg-[#090d1b] text-slate-100 md:bg-transparent md:text-gray-800'
+          : 'bg-slate-50 text-gray-800 md:bg-transparent'
+      }`}
+    >
+      <div className="flex flex-col lg:flex-row gap-4 md:gap-6">
+
+        {/* Категории */}
+        <div className="lg:w-72 flex-shrink-0 min-w-0">
+          <div
+            className={`rounded-xl border p-3 md:border-0 md:p-3 ${
+              darkTheme
+                ? 'bg-[#111a2d] border-[#263653] md:bg-transparent md:border-transparent'
+                : 'bg-white border-slate-200 md:bg-transparent md:border-transparent'
+            }`}
+          >
+            <h3 className={`hidden md:block font-semibold mb-3 px-2 ${
+              darkTheme ? 'md:text-gray-800' : 'text-gray-800'
+            }`}>
               Категории документов
             </h3>
 
-            <div className="space-y-1">
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setActiveCategory(cat.id)}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition text-sm ${
-                    activeCategory === cat.id
-                      ? 'bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-700 border border-indigo-200'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800'
-                  }`}
-                >
-                  <span>{cat.icon}</span>
-                  <span className="flex-1">{cat.label}</span>
-                </button>
-              ))}
+            <div className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 md:flex-col md:overflow-visible md:pb-0">
+              {categories.map((cat) => {
+                const count = allDocuments.filter(
+                  (doc) => doc.category === cat.id
+                ).length;
+
+                const selected = activeCategory === cat.id;
+
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => {
+                      setActiveCategory(cat.id);
+                      setSearchQuery('');
+                    }}
+                    className={`flex flex-shrink-0 items-center gap-2 px-3 py-2.5 rounded-xl text-left transition text-sm border md:w-full md:rounded-lg md:py-2 ${
+                      selected
+                        ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white border-transparent shadow-md md:from-indigo-50 md:to-purple-50 md:text-indigo-700 md:border-indigo-200 md:shadow-none'
+                        : darkTheme
+                          ? 'bg-[#172238] border-[#263653] text-slate-300 hover:bg-[#202e47] md:bg-transparent md:border-transparent md:text-gray-600 md:hover:bg-gray-50 md:hover:text-gray-800'
+                          : 'bg-slate-50 border-slate-200 text-gray-600 hover:bg-gray-100 md:bg-transparent md:border-transparent md:hover:bg-gray-50 md:hover:text-gray-800'
+                    }`}
+                  >
+                    <span className="text-base">{cat.icon}</span>
+                    <span className="whitespace-nowrap md:flex-1 md:whitespace-normal">
+                      {cat.label}
+                    </span>
+                    <span className={`text-xs rounded-full px-2 py-0.5 ${
+                      selected
+                        ? 'bg-white/20 text-white md:bg-indigo-100 md:text-indigo-700'
+                        : darkTheme
+                          ? 'bg-[#263653] text-slate-300 md:bg-gray-100 md:text-gray-500'
+                          : 'bg-slate-200 text-gray-500'
+                    }`}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between mb-4 gap-3">
-            <h3 className="text-xl font-bold text-gray-800">
-              {searchQuery.trim()
-                ? `Результаты поиска: "${searchQuery}"`
-                : categories.find((c) => c.id === activeCategory)?.label}
-            </h3>
+        {/* Содержимое */}
+        <div className="flex-1 min-w-0 px-3 pb-3 md:px-0 md:pb-0">
+
+          {/* Заголовок */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3">
+            <div className="min-w-0">
+              <h3 className={`text-lg sm:text-xl font-bold break-words ${mobileText} md:text-gray-800`}>
+                {searchQuery.trim()
+                  ? `Результаты поиска: "${searchQuery}"`
+                  : activeCategoryInfo?.label}
+              </h3>
+
+              <p className={`text-xs mt-1 ${mobileMuted} md:text-gray-500`}>
+                Документов: {documents.length}
+              </p>
+            </div>
 
             <button
               onClick={() => setShowUpload(true)}
-              className="px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg hover:from-indigo-600 hover:to-purple-700 transition text-sm font-medium shadow-md flex-shrink-0"
+              className="w-full sm:w-auto px-4 py-3 md:py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl md:rounded-lg hover:from-indigo-600 hover:to-purple-700 transition text-sm font-semibold shadow-md flex-shrink-0 active:scale-[0.98]"
             >
               + Добавить документ
             </button>
           </div>
 
+          {/* Поиск */}
           <div className="mb-4 max-w-md">
             <SearchBar
               value={searchQuery}
@@ -269,23 +357,28 @@ export default function Documents({ user }: DocumentsProps) {
           </div>
 
           {error && (
-            <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+            <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm break-words">
               {error}
             </div>
           )}
 
+          {/* Загрузка */}
           {loading ? (
-            <div className="text-center py-12 card-light rounded-xl">
-              <p className="text-gray-500">Загрузка документов...</p>
+            <div className={`text-center py-12 rounded-xl border ${mobileCard} md:bg-white md:border-transparent`}>
+              <p className={mobileMuted}>Загрузка документов...</p>
             </div>
           ) : documents.length === 0 ? (
-            <div className="text-center py-12 card-light rounded-xl">
-              <p className="text-gray-500">
-                Документов в этой категории пока нет
+            <div className={`text-center py-12 rounded-xl border ${mobileCard} md:bg-white md:border-transparent`}>
+              <div className="text-4xl mb-3">📂</div>
+              <p className={`font-medium ${mobileText} md:text-gray-700`}>
+                Документов пока нет
+              </p>
+              <p className={`text-sm mt-1 ${mobileMuted} md:text-gray-500`}>
+                В этой категории пока нет файлов
               </p>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2 max-h-[65vh] min-h-[220px] overflow-y-auto overscroll-contain pr-1 md:pr-2">
               {documents.map((doc) => {
                 const uploader = findUserById(doc.uploadedBy);
                 const size = doc.fileSize
@@ -295,16 +388,24 @@ export default function Documents({ user }: DocumentsProps) {
                 return (
                   <div
                     key={doc.id}
-                    className="card-light rounded-xl p-4 flex items-center gap-4 hover-lift"
+                    className={`rounded-xl border p-3 sm:p-4 flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 transition hover:shadow-md ${
+                      mobileCard
+                    } md:bg-white md:border-transparent md:text-gray-800`}
                   >
                     <FileFormatIcon fileName={doc.fileName} />
 
                     <div className="flex-1 min-w-0">
-                      <p className="text-gray-800 font-medium truncate">
+                      <p className={`font-semibold break-words md:text-gray-800 ${
+                        darkTheme ? 'text-slate-100' : 'text-gray-800'
+                      }`}>
                         {doc.name}
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-2 text-gray-500 text-xs">
+                      <p className={`text-xs mt-1 truncate ${mobileMuted} md:text-gray-500`}>
+                        {doc.fileName}
+                      </p>
+
+                      <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs mt-2 ${mobileMuted} md:text-gray-500`}>
                         <span>{uploader?.name || 'Сотрудник'}</span>
                         <span>•</span>
                         <span>{formatMSKDateTime(doc.uploadedAt)}</span>
@@ -317,31 +418,37 @@ export default function Documents({ user }: DocumentsProps) {
                       </div>
                     </div>
 
-                    <CloudFileActions document={doc} />
+                    <div className="w-full sm:w-auto flex items-center justify-end gap-3 border-t pt-2 sm:border-0 sm:pt-0 border-slate-200/20">
+                      <CloudFileActions
+                        document={doc}
+                        darkTheme={darkTheme}
+                      />
 
-                    {(doc.uploadedBy === user.id ||
-                      user.role === 'director' ||
-                      user.role === 'admin') && (
-                      <button
-                        onClick={() => void handleDelete(doc)}
-                        className="text-gray-400 hover:text-red-500 transition p-1"
-                        title="Удалить документ"
-                      >
-                        <svg
-                          className="w-4 h-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
+                      {(doc.uploadedBy === user.id ||
+                        user.role === 'director' ||
+                        user.role === 'admin') && (
+                        <button
+                          onClick={() => void handleDelete(doc)}
+                          className="text-gray-400 hover:text-red-500 transition p-2 rounded-lg hover:bg-red-50/10"
+                          title="Удалить документ"
+                          aria-label="Удалить документ"
                         >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                          />
-                        </svg>
-                      </button>
-                    )}
+                          <svg
+                            className="w-5 h-5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                            />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -354,6 +461,7 @@ export default function Documents({ user }: DocumentsProps) {
         <UploadDocModal
           user={user}
           category={activeCategory}
+          darkTheme={darkTheme}
           onClose={() => setShowUpload(false)}
           onUploaded={async () => {
             setShowUpload(false);
@@ -365,7 +473,13 @@ export default function Documents({ user }: DocumentsProps) {
   );
 }
 
-function CloudFileActions({ document: doc }: { document: Document }) {
+function CloudFileActions({
+  document: doc,
+  darkTheme,
+}: {
+  document: Document;
+  darkTheme: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewType, setPreviewType] = useState('');
@@ -491,15 +605,16 @@ function CloudFileActions({ document: doc }: { document: Document }) {
 
   return (
     <>
-      <div className="flex gap-1 flex-shrink-0">
+      <div className="flex items-center gap-2 flex-shrink-0">
         <button
           onClick={() => void handlePreview()}
           disabled={busy}
-          className="text-gray-400 hover:text-indigo-600 transition p-1 disabled:opacity-40"
+          className="text-gray-400 hover:text-indigo-500 transition p-2 rounded-lg hover:bg-indigo-50/10 disabled:opacity-40"
           title="Открыть документ"
+          aria-label="Открыть документ"
         >
           <svg
-            className="w-4 h-4"
+            className="w-5 h-5"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -517,11 +632,12 @@ function CloudFileActions({ document: doc }: { document: Document }) {
         <button
           onClick={() => void handleDownload()}
           disabled={busy}
-          className="text-gray-400 hover:text-indigo-600 transition p-1 disabled:opacity-40"
+          className="text-gray-400 hover:text-indigo-500 transition p-2 rounded-lg hover:bg-indigo-50/10 disabled:opacity-40"
           title="Скачать"
+          aria-label="Скачать"
         >
           <svg
-            className="w-4 h-4"
+            className="w-5 h-5"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -538,11 +654,12 @@ function CloudFileActions({ document: doc }: { document: Document }) {
         <button
           onClick={() => void handlePrint()}
           disabled={busy}
-          className="text-gray-400 hover:text-green-600 transition p-1 disabled:opacity-40"
+          className="text-gray-400 hover:text-green-500 transition p-2 rounded-lg hover:bg-green-50/10 disabled:opacity-40"
           title="Печать"
+          aria-label="Печать"
         >
           <svg
-            className="w-4 h-4"
+            className="w-5 h-5"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -558,16 +675,24 @@ function CloudFileActions({ document: doc }: { document: Document }) {
       </div>
 
       {previewUrl && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between gap-3 p-4 border-b border-gray-200">
-              <p className="font-semibold text-gray-800 truncate">
+        <div className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-0 sm:p-6">
+          <div className={`rounded-none sm:rounded-xl shadow-2xl w-full max-w-5xl h-full sm:h-auto sm:max-h-[95vh] flex flex-col overflow-hidden ${
+            darkTheme
+              ? 'bg-[#111a2d] text-slate-100 sm:bg-white sm:text-gray-800'
+              : 'bg-white text-gray-800'
+          }`}>
+            <div className={`flex items-center justify-between gap-3 p-4 border-b ${
+              darkTheme
+                ? 'border-[#263653] sm:border-gray-200'
+                : 'border-gray-200'
+            }`}>
+              <p className="font-semibold truncate">
                 {previewName}
               </p>
 
               <button
                 onClick={handleClosePreview}
-                className="text-gray-500 hover:text-red-600 text-2xl leading-none px-2"
+                className="text-gray-400 hover:text-red-500 text-3xl leading-none px-2 flex-shrink-0"
                 title="Закрыть"
               >
                 ×
@@ -620,7 +745,7 @@ function CloudFileActions({ document: doc }: { document: Document }) {
                   <button
                     onClick={() => void handleDownload()}
                     disabled={busy}
-                    className="px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                    className="px-5 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
                   >
                     Скачать файл
                   </button>
@@ -638,11 +763,13 @@ function CloudFileActions({ document: doc }: { document: Document }) {
 function UploadDocModal({
   user,
   category,
+  darkTheme,
   onClose,
   onUploaded,
 }: {
   user: User;
   category: DocumentCategory;
+  darkTheme: boolean;
   onClose: () => void;
   onUploaded: () => Promise<void>;
 }) {
@@ -727,15 +854,33 @@ function UploadDocModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="card-light rounded-2xl w-full max-w-md p-6">
-        <h3 className="text-xl font-bold text-gray-800 mb-4">
-          Добавить документ
-        </h3>
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-0 sm:p-4">
+      <div className={`rounded-none sm:rounded-2xl w-full max-w-md h-full sm:h-auto sm:max-h-[95vh] overflow-y-auto p-5 sm:p-6 ${
+        darkTheme
+          ? 'bg-[#111a2d] text-slate-100 sm:bg-white sm:text-gray-800'
+          : 'bg-white text-gray-800'
+      }`}>
+        <div className="flex items-center justify-between gap-3 mb-5">
+          <h3 className="text-xl font-bold">
+            Добавить документ
+          </h3>
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={uploading}
+            className="text-gray-400 hover:text-red-500 text-3xl leading-none px-2 sm:hidden"
+            aria-label="Закрыть"
+          >
+            ×
+          </button>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm text-gray-700 mb-1">
+            <label className={`block text-sm mb-2 ${
+              darkTheme ? 'text-slate-300 sm:text-gray-700' : 'text-gray-700'
+            }`}>
               Файл
             </label>
 
@@ -755,7 +900,9 @@ function UploadDocModal({
           </div>
 
           <div>
-            <label className="block text-sm text-gray-700 mb-1">
+            <label className={`block text-sm mb-2 ${
+              darkTheme ? 'text-slate-300 sm:text-gray-700' : 'text-gray-700'
+            }`}>
               Название документа
             </label>
 
@@ -763,7 +910,11 @@ function UploadDocModal({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              className={`w-full px-3 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
+                darkTheme
+                  ? 'bg-[#172238] border-[#35445f] text-slate-100 placeholder:text-slate-500 sm:bg-white sm:border-gray-300 sm:text-gray-800'
+                  : 'bg-white border-gray-300 text-gray-800'
+              }`}
               required
             />
           </div>
@@ -774,19 +925,23 @@ function UploadDocModal({
             </div>
           )}
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
               disabled={uploading}
-              className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition disabled:opacity-50"
+              className={`flex-1 py-3 border rounded-xl transition disabled:opacity-50 ${
+                darkTheme
+                  ? 'border-[#35445f] text-slate-300 hover:bg-[#172238] sm:border-gray-300 sm:text-gray-700 sm:hover:bg-gray-50'
+                  : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+              }`}
             >
               Отмена
             </button>
 
             <button
               type="submit"
-              className="flex-1 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg hover:from-indigo-600 hover:to-purple-700 transition font-medium shadow-md disabled:opacity-50"
+              className="flex-1 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl hover:from-indigo-600 hover:to-purple-700 transition font-medium shadow-md disabled:opacity-50"
               disabled={!selectedFile || !name.trim() || uploading}
             >
               {uploading ? 'Загрузка...' : 'Загрузить'}

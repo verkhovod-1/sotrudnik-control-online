@@ -26,10 +26,30 @@ export default function AllTasks({ user }: AllTasksProps) {
   const [error, setError] = useState('');
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
+  const [darkTheme, setDarkTheme] = useState(
+    () => document.documentElement.dataset.theme === 'dark'
+  );
+
   const isManager = user.role === 'director' || user.role === 'admin';
 
-  // Руководители загружают профили напрямую,
-  // сотрудники получают доступные контакты через RPC.
+  useEffect(() => {
+    const root = document.documentElement;
+
+    const syncTheme = () => {
+      setDarkTheme(root.dataset.theme === 'dark');
+    };
+
+    syncTheme();
+
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
   const loadProfiles = async (): Promise<Record<string, string>> => {
     let profileData: ProfileInfo[] | null = null;
     let profileError: { message: string } | null = null;
@@ -62,12 +82,25 @@ export default function AllTasks({ user }: AllTasksProps) {
         'Сотрудник';
     });
 
-    // Добавляем самого текущего пользователя,
-    // поскольку get_chat_contacts может его не возвращать.
     profileMap[user.id] = user.name || user.email || 'Вы';
 
     return profileMap;
   };
+
+  const mapTasks = (data: any[]): Task[] =>
+    data.map((item) => ({
+      id: item.id,
+      title: item.title,
+      description: item.description || '',
+      assigneeId: item.assignee_id || '',
+      creatorId: item.creator_id || '',
+      createdAt: item.created_at,
+      deadline: item.deadline,
+      completed: item.completed,
+      notCompleted: item.not_completed ?? false,
+      completedAt: item.completed_at || undefined,
+      attachments: item.attachments || [],
+    }));
 
   const loadTasks = async () => {
     setLoading(true);
@@ -90,20 +123,7 @@ export default function AllTasks({ user }: AllTasksProps) {
       return;
     }
 
-    const mappedTasks: Task[] = (data || []).map((item) => ({
-      id: item.id,
-      title: item.title,
-      description: item.description || '',
-      assigneeId: item.assignee_id || '',
-      creatorId: item.creator_id || '',
-      createdAt: item.created_at,
-      deadline: item.deadline,
-      completed: item.completed,
-      notCompleted: item.not_completed ?? false,
-      completedAt: item.completed_at || undefined,
-      attachments: item.attachments || [],
-    }));
-
+    const mappedTasks = mapTasks(data || []);
     setTasks(mappedTasks);
 
     setSelectedTask((current) => {
@@ -143,20 +163,7 @@ export default function AllTasks({ user }: AllTasksProps) {
         return;
       }
 
-      const mappedTasks: Task[] = (data || []).map((item) => ({
-        id: item.id,
-        title: item.title,
-        description: item.description || '',
-        assigneeId: item.assignee_id || '',
-        creatorId: item.creator_id || '',
-        createdAt: item.created_at,
-        deadline: item.deadline,
-        completed: item.completed,
-        notCompleted: item.not_completed ?? false,
-        completedAt: item.completed_at || undefined,
-        attachments: item.attachments || [],
-      }));
-
+      const mappedTasks = mapTasks(data || []);
       setTasks(mappedTasks);
 
       const profileMap = await loadProfiles();
@@ -301,19 +308,61 @@ export default function AllTasks({ user }: AllTasksProps) {
     return new Date(task.deadline) < new Date();
   };
 
+  const activeCount = tasks.filter((t) => !t.completed && !t.notCompleted).length;
+  const completedCount = tasks.filter((t) => t.completed).length;
+  const notCompletedCount = tasks.filter((t) => t.notCompleted).length;
+
+  const filterOptions = [
+    { value: 'all', label: 'Все', count: tasks.length },
+    { value: 'active', label: 'Активные', count: activeCount },
+    { value: 'completed', label: 'Выполненные', count: completedCount },
+    { value: 'notCompleted', label: 'Не выполненные', count: notCompletedCount },
+  ] as const;
+
+  const mobileText = darkTheme ? 'text-slate-100' : 'text-gray-800';
+  const mobileMuted = darkTheme ? 'text-slate-400' : 'text-gray-500';
+  const mobileCard = darkTheme
+    ? 'bg-[#111a2d] border-[#263653] text-slate-100'
+    : 'bg-white border-slate-200 text-gray-800';
+
   return (
-    <div className="max-w-6xl mx-auto">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <div className={`max-w-6xl mx-auto min-h-full rounded-2xl md:rounded-none ${
+      darkTheme
+        ? 'bg-[#090d1b] text-slate-100 md:bg-transparent md:text-gray-800'
+        : 'bg-slate-50 text-gray-800 md:bg-transparent'
+    }`}>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5 md:mb-6">
         <div>
-          <h3 className="text-xl font-bold text-gray-800">Все задачи</h3>
-          <p className="text-gray-600 text-sm">
-            Всего: {tasks.length} | Активных: {tasks.filter((t) => !t.completed && !t.notCompleted).length} | Выполнено: {tasks.filter((t) => t.completed).length} | Не выполнено: {tasks.filter((t) => t.notCompleted).length}
+          <h3 className={`text-xl font-bold ${mobileText} md:text-gray-800`}>
+            Все задачи
+          </h3>
+          <p className={`text-xs sm:text-sm mt-1 ${mobileMuted} md:text-gray-600`}>
+            Всего: {tasks.length} | Активных: {activeCount} | Выполнено: {completedCount} | Не выполнено: {notCompletedCount}
           </p>
         </div>
       </div>
 
+      <div className={`grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5 md:hidden`}>
+        <div className={`rounded-xl border p-3 ${mobileCard}`}>
+          <p className={`text-xs ${mobileMuted}`}>Всего задач</p>
+          <p className="text-2xl font-bold mt-1">{tasks.length}</p>
+        </div>
+        <div className={`rounded-xl border p-3 ${mobileCard}`}>
+          <p className="text-xs text-cyan-400">Активные</p>
+          <p className="text-2xl font-bold mt-1 text-cyan-400">{activeCount}</p>
+        </div>
+        <div className={`rounded-xl border p-3 ${mobileCard}`}>
+          <p className="text-xs text-emerald-400">Выполнено</p>
+          <p className="text-2xl font-bold mt-1 text-emerald-400">{completedCount}</p>
+        </div>
+        <div className={`rounded-xl border p-3 ${mobileCard}`}>
+          <p className="text-xs text-rose-400">Не выполнено</p>
+          <p className="text-2xl font-bold mt-1 text-rose-400">{notCompletedCount}</p>
+        </div>
+      </div>
+
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm break-words">
+        <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm break-words md:rounded-lg">
           {error}
         </div>
       )}
@@ -326,36 +375,34 @@ export default function AllTasks({ user }: AllTasksProps) {
         />
       </div>
 
-      <div className="flex gap-2 mb-4 flex-wrap">
-        {(['all', 'active', 'completed', 'notCompleted'] as const).map((f) => (
+      <div className="flex gap-2 mb-4 overflow-x-auto pb-2 md:flex-wrap md:overflow-visible">
+        {filterOptions.map((option) => (
           <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`px-3 py-1.5 rounded-lg text-sm transition ${
-              filter === f
-                ? 'bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-700 border border-indigo-200'
-                : 'text-gray-600 hover:bg-white/50 hover:text-gray-800'
+            key={option.value}
+            onClick={() => setFilter(option.value)}
+            className={`flex-shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm transition border md:border-transparent ${
+              filter === option.value
+                ? 'bg-gradient-to-r from-indigo-500/15 to-purple-500/15 text-indigo-400 border-indigo-400/40 md:bg-gradient-to-r md:from-indigo-50 md:to-purple-50 md:text-indigo-700 md:border-indigo-200'
+                : darkTheme
+                ? 'bg-[#111a2d] border-[#263653] text-slate-400 hover:text-white md:bg-transparent md:border-transparent md:text-gray-600'
+                : 'bg-white border-slate-200 text-gray-600 hover:bg-slate-100 md:bg-transparent md:border-transparent'
             }`}
           >
-            {f === 'all'
-              ? 'Все'
-              : f === 'active'
-              ? 'Активные'
-              : f === 'completed'
-              ? 'Выполненные'
-              : 'Не выполненные'}
+            {option.label}
+            <span className="ml-1.5 opacity-70">{option.count}</span>
           </button>
         ))}
       </div>
 
-      <div className="max-h-[65vh] min-h-[220px] overflow-y-auto overscroll-contain pr-2 space-y-3">
+      <div className="max-h-[65vh] min-h-[220px] overflow-y-auto overscroll-contain pr-1 md:pr-2 space-y-3">
         {loading ? (
-          <div className="text-center py-12 card-light rounded-xl text-gray-500">
+          <div className={`text-center py-12 rounded-xl border ${mobileCard} md:card-light md:border-0 md:text-gray-500`}>
             Загружаем задачи...
           </div>
         ) : filteredTasks.length === 0 ? (
-          <div className="text-center py-12 card-light rounded-xl">
-            <p className="text-gray-500">Задач не найдено</p>
+          <div className={`text-center py-12 rounded-xl border ${mobileCard} md:card-light md:border-0`}>
+            <div className="text-3xl mb-3">📋</div>
+            <p className={mobileMuted}>Задач не найдено</p>
           </div>
         ) : (
           filteredTasks.map((task) => {
@@ -373,6 +420,16 @@ export default function AllTasks({ user }: AllTasksProps) {
             const canDelete =
               isManager || task.creatorId === user.id;
 
+            const statusColor = task.completed
+              ? 'border-green-500'
+              : task.notCompleted
+              ? 'border-red-500'
+              : isOverdue(task)
+              ? 'border-orange-400'
+              : darkTheme
+              ? 'border-[#263653]'
+              : 'border-gray-200';
+
             return (
               <div
                 key={task.id}
@@ -385,15 +442,13 @@ export default function AllTasks({ user }: AllTasksProps) {
                     setSelectedTask(task);
                   }
                 }}
-                className={`card-light rounded-xl p-4 transition hover-lift cursor-pointer ${
-                  task.completed
-                    ? 'border-green-200'
-                    : task.notCompleted
-                    ? 'border-red-300'
-                    : isOverdue(task)
-                    ? 'border-red-200'
-                    : 'border-gray-200'
-                }`}
+                className={`rounded-xl border p-3 sm:p-4 transition hover-lift cursor-pointer ${
+                  statusColor
+                } ${mobileCard} ${
+                  darkTheme
+                    ? 'hover:bg-[#17243c] md:hover:bg-white'
+                    : 'hover:bg-slate-50'
+                } md:card-light md:rounded-xl md:p-4 md:text-gray-800`}
               >
                 <div className="flex items-start gap-3">
                   {canChangeStatus ? (
@@ -407,11 +462,13 @@ export default function AllTasks({ user }: AllTasksProps) {
                           handleComplete(task.id);
                         }
                       }}
-                      className={`mt-1 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition ${
+                      className={`mt-1 w-6 h-6 md:w-5 md:h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition ${
                         task.completed
                           ? 'bg-green-500 border-green-500'
                           : task.notCompleted
                           ? 'bg-red-500 border-red-500'
+                          : darkTheme
+                          ? 'border-slate-500 hover:border-indigo-400'
                           : 'border-gray-400 hover:border-indigo-500'
                       }`}
                       title={
@@ -428,11 +485,13 @@ export default function AllTasks({ user }: AllTasksProps) {
                     </button>
                   ) : (
                     <div
-                      className={`mt-1 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                      className={`mt-1 w-6 h-6 md:w-5 md:h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
                         task.completed
                           ? 'bg-green-500 border-green-500'
                           : task.notCompleted
                           ? 'bg-red-500 border-red-500'
+                          : darkTheme
+                          ? 'border-slate-600'
                           : 'border-gray-300'
                       }`}
                     >
@@ -445,61 +504,71 @@ export default function AllTasks({ user }: AllTasksProps) {
                   )}
 
                   <div className="flex-1 min-w-0">
-                    <h4 className={`font-medium ${
+                    <h4 className={`font-semibold break-words ${
                       task.completed
                         ? 'text-gray-400 line-through'
                         : task.notCompleted
-                        ? 'text-red-700'
+                        ? 'text-red-400 md:text-red-700'
+                        : darkTheme
+                        ? 'text-slate-100 md:text-gray-800'
                         : 'text-gray-800'
                     }`}>
                       {task.title}
                     </h4>
 
                     {task.description && (
-                      <p className="text-gray-600 text-sm mt-1">
+                      <p className={`text-sm mt-1 whitespace-pre-wrap break-words ${
+                        darkTheme ? 'text-slate-400 md:text-gray-600' : 'text-gray-600'
+                      }`}>
                         {task.description}
                       </p>
                     )}
 
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs">
-                      <span className="text-purple-600">
-                        Исполнитель: {assignee}
+                    <div className="flex flex-col gap-1.5 mt-3 text-xs">
+                      <span className="text-purple-400 md:text-purple-600">
+                        <span className="opacity-70">Исполнитель:</span> {assignee}
                       </span>
 
-                      <span className="text-gray-500">
-                        Создана: {formatMSKDateTime(task.createdAt)}
+                      <span className={darkTheme ? 'text-slate-400 md:text-gray-500' : 'text-gray-500'}>
+                        <span className="opacity-70">Создана:</span> {formatMSKDateTime(task.createdAt)}
                       </span>
 
-                      <span className={isOverdue(task) ? 'text-red-600 font-semibold' : 'text-gray-500'}>
-                        Срок: {formatMSKDateTime(task.deadline)}
+                      <span className={`${
+                        isOverdue(task)
+                          ? 'text-red-400 font-semibold md:text-red-600'
+                          : darkTheme
+                          ? 'text-slate-400 md:text-gray-500'
+                          : 'text-gray-500'
+                      }`}>
+                        <span className="opacity-70">Срок:</span> {formatMSKDateTime(task.deadline)}
                         {isOverdue(task) && (
                           <span className="inline-flex items-center ml-1">
-                            <span className="text-red-500 text-lg animate-pulse">❗</span>
-                            <span className="text-red-600 text-xs ml-1">
+                            <span className="text-red-500 text-base animate-pulse">❗</span>
+                            <span className="text-red-400 text-xs ml-1 md:text-red-600">
                               Просрочено
                             </span>
                           </span>
                         )}
                       </span>
 
-                      <span className="text-gray-500">
-                        От: {creator}
+                      <span className={darkTheme ? 'text-slate-400 md:text-gray-500' : 'text-gray-500'}>
+                        <span className="opacity-70">От:</span> {creator}
                       </span>
 
                       {task.completed && task.completedAt && (
-                        <span className="text-green-600">
+                        <span className="text-green-400 md:text-green-600">
                           ✓ Выполнено: {formatMSKDateTime(task.completedAt)}
                         </span>
                       )}
 
                       {task.notCompleted && (
-                        <span className="text-red-600 font-medium">
+                        <span className="text-red-400 font-medium md:text-red-600">
                           Не выполнена
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs text-indigo-500 mt-2">
+                    <p className="text-xs text-indigo-400 md:text-indigo-500 mt-3">
                       Нажмите, чтобы открыть карточку задачи
                     </p>
                   </div>
@@ -511,10 +580,10 @@ export default function AllTasks({ user }: AllTasksProps) {
                         e.stopPropagation();
                         handleDelete(task.id);
                       }}
-                      className="text-gray-400 hover:text-red-500 transition p-1"
+                      className="text-slate-500 hover:text-red-400 transition p-2 md:p-1 md:text-gray-400 md:hover:text-red-500 flex-shrink-0"
                       title="Удалить"
                     >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <svg className="w-5 h-5 md:w-4 md:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                       </svg>
                     </button>

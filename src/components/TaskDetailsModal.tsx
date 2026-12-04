@@ -41,6 +41,7 @@ export default function TaskDetailsModal({
   const [savingComment, setSavingComment] = useState(false);
   const [selectedAssignee, setSelectedAssignee] = useState('');
   const [delegating, setDelegating] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
@@ -76,6 +77,33 @@ export default function TaskDetailsModal({
     void loadComments();
   }, [task.id]);
 
+  const handleComplete = async () => {
+    if (!canChangeStatus || task.completed || updatingStatus) return;
+
+    setUpdatingStatus(true);
+    setError('');
+    setMessage('');
+
+    const { error: updateError } = await supabase
+      .from('tasks')
+      .update({
+        completed: true,
+        completed_at: new Date().toISOString(),
+        not_completed: false,
+      })
+      .eq('id', task.id);
+
+    if (updateError) {
+      setError('Не удалось завершить задачу: ' + updateError.message);
+      setUpdatingStatus(false);
+      return;
+    }
+
+    setMessage('Задача успешно выполнена!');
+    await onRefresh();
+    setUpdatingStatus(false);
+  };
+
   const handleAddComment = async (e: FormEvent) => {
     e.preventDefault();
 
@@ -105,8 +133,9 @@ export default function TaskDetailsModal({
   };
 
   const handleNotCompleted = async () => {
-    if (!canChangeStatus) return;
+    if (!canChangeStatus || updatingStatus) return;
 
+    setUpdatingStatus(true);
     setError('');
     setMessage('');
 
@@ -121,16 +150,19 @@ export default function TaskDetailsModal({
 
     if (updateError) {
       setError('Не удалось изменить статус: ' + updateError.message);
+      setUpdatingStatus(false);
       return;
     }
 
     setMessage('Задача отмечена как невыполненная.');
     await onRefresh();
+    setUpdatingStatus(false);
   };
 
   const handleReturnToWork = async () => {
-    if (!canChangeStatus) return;
+    if (!canChangeStatus || updatingStatus) return;
 
+    setUpdatingStatus(true);
     setError('');
     setMessage('');
 
@@ -145,11 +177,13 @@ export default function TaskDetailsModal({
 
     if (updateError) {
       setError('Не удалось вернуть задачу в работу: ' + updateError.message);
+      setUpdatingStatus(false);
       return;
     }
 
     setMessage('Задача возвращена в работу.');
     await onRefresh();
+    setUpdatingStatus(false);
   };
 
   const handleDelegate = async () => {
@@ -270,22 +304,37 @@ export default function TaskDetailsModal({
           </div>
 
           {canChangeStatus && !task.completed && (
-            <div className="flex flex-wrap gap-2">
-              {!task.notCompleted ? (
-                <button
-                  onClick={handleNotCompleted}
-                  className="px-4 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 text-sm font-medium"
-                >
-                  Отметить как невыполненную
-                </button>
-              ) : (
-                <button
-                  onClick={handleReturnToWork}
-                  className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 border border-gray-300 hover:bg-gray-200 text-sm font-medium"
-                >
-                  Вернуть в работу
-                </button>
-              )}
+            <div className="space-y-2">
+
+              <button
+                onClick={handleComplete}
+                disabled={updatingStatus}
+                className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-green-600 text-white hover:bg-green-700 active:bg-green-800 text-sm font-semibold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                {updatingStatus
+                  ? 'Обновляем статус...'
+                  : '✓ Задача выполнена'}
+              </button>
+
+              <div className="flex flex-wrap gap-2">
+                {!task.notCompleted ? (
+                  <button
+                    onClick={handleNotCompleted}
+                    disabled={updatingStatus}
+                    className="px-4 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 text-sm font-medium disabled:opacity-50"
+                  >
+                    Отметить как невыполненную
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleReturnToWork}
+                    disabled={updatingStatus}
+                    className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 border border-gray-300 hover:bg-gray-200 text-sm font-medium disabled:opacity-50"
+                  >
+                    Вернуть в работу
+                  </button>
+                )}
+              </div>
             </div>
           )}
 

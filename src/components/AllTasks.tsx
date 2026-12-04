@@ -326,48 +326,53 @@ export default function AllTasks({ user }: AllTasksProps) {
     : 'bg-white border-slate-200 text-gray-800';
 
   return (
-    <div className={`w-full max-w-full min-w-0 overflow-x-hidden mx-auto min-h-full rounded-2xl md:max-w-6xl md:overflow-visible md:rounded-none ${
-      darkTheme
-        ? 'bg-[#090d1b] text-slate-100 md:bg-transparent md:text-gray-800'
-        : 'bg-slate-50 text-gray-800 md:bg-transparent'
-    }`}>
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5 md:mb-6">
-        <div>
+    <div
+      className={`w-full max-w-full min-w-0 box-border overflow-x-hidden mx-auto min-h-full rounded-2xl md:max-w-6xl md:overflow-visible md:rounded-none ${
+        darkTheme
+          ? 'bg-[#090d1b] text-slate-100 md:bg-transparent md:text-gray-800'
+          : 'bg-slate-50 text-gray-800 md:bg-transparent'
+      }`}
+    >
+      <div className="w-full min-w-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5 md:mb-6">
+        <div className="min-w-0 w-full">
           <h3 className={`text-xl font-bold ${mobileText} md:text-gray-800`}>
             Все задачи
           </h3>
-          <p className={`text-xs sm:text-sm mt-1 ${mobileMuted} md:text-gray-600`}>
+          <p className={`text-xs sm:text-sm mt-1 break-words ${mobileMuted} md:text-gray-600`}>
             Всего: {tasks.length} | Активных: {activeCount} | Выполнено: {completedCount} | Не выполнено: {notCompletedCount}
           </p>
         </div>
       </div>
 
-      <div className={`grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5 md:hidden`}>
-        <div className={`rounded-xl border p-3 ${mobileCard}`}>
+      <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-4 gap-2 mb-5 md:hidden min-w-0 w-full">
+        <div className={`min-w-0 w-full box-border rounded-xl border p-3 ${mobileCard}`}>
           <p className={`text-xs ${mobileMuted}`}>Всего задач</p>
           <p className="text-2xl font-bold mt-1">{tasks.length}</p>
         </div>
-        <div className={`rounded-xl border p-3 ${mobileCard}`}>
+
+        <div className={`min-w-0 w-full box-border rounded-xl border p-3 ${mobileCard}`}>
           <p className="text-xs text-cyan-400">Активные</p>
           <p className="text-2xl font-bold mt-1 text-cyan-400">{activeCount}</p>
         </div>
-        <div className={`rounded-xl border p-3 ${mobileCard}`}>
+
+        <div className={`min-w-0 w-full box-border rounded-xl border p-3 ${mobileCard}`}>
           <p className="text-xs text-emerald-400">Выполнено</p>
           <p className="text-2xl font-bold mt-1 text-emerald-400">{completedCount}</p>
         </div>
-        <div className={`rounded-xl border p-3 ${mobileCard}`}>
+
+        <div className={`min-w-0 w-full box-border rounded-xl border p-3 ${mobileCard}`}>
           <p className="text-xs text-rose-400">Не выполнено</p>
           <p className="text-2xl font-bold mt-1 text-rose-400">{notCompletedCount}</p>
         </div>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm break-words md:rounded-lg">
+        <div className="w-full min-w-0 mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm break-words md:rounded-lg">
           {error}
         </div>
       )}
 
-      <div className="mb-4 max-w-md">
+      <div className="w-full min-w-0 mb-4 max-w-md">
         <SearchBar
           value={searchQuery}
           onChange={setSearchQuery}
@@ -375,7 +380,7 @@ export default function AllTasks({ user }: AllTasksProps) {
         />
       </div>
 
-      <div className="flex gap-2 mb-4 overflow-x-auto pb-2 md:flex-wrap md:overflow-visible">
+      <div className="w-full min-w-0 flex gap-2 mb-4 overflow-x-auto overscroll-x-contain pb-2 md:flex-wrap md:overflow-visible">
         {filterOptions.map((option) => (
           <button
             key={option.value}
@@ -394,13 +399,13 @@ export default function AllTasks({ user }: AllTasksProps) {
         ))}
       </div>
 
-      <div className="max-h-[65vh] min-h-[220px] overflow-y-auto overscroll-contain pr-1 md:pr-2 space-y-3">
+      <div className="w-full max-w-full min-w-0 max-h-[65vh] min-h-[220px] overflow-y-auto overscroll-contain pr-1 md:pr-2 space-y-3">
         {loading ? (
-          <div className={`text-center py-12 rounded-xl border ${mobileCard} md:card-light md:border-0 md:text-gray-500`}>
+          <div className={`w-full min-w-0 box-border text-center py-12 rounded-xl border ${mobileCard} md:card-light md:border-0 md:text-gray-500`}>
             Загружаем задачи...
           </div>
         ) : filteredTasks.length === 0 ? (
-          <div className={`text-center py-12 rounded-xl border ${mobileCard} md:card-light md:border-0`}>
+          <div className={`w-full min-w-0 box-border text-center py-12 rounded-xl border ${mobileCard} md:card-light md:border-0`}>
             <div className="text-3xl mb-3">📋</div>
             <p className={mobileMuted}>Задач не найдено</p>
           </div>
@@ -442,15 +447,13 @@ export default function AllTasks({ user }: AllTasksProps) {
                     setSelectedTask(task);
                   }
                 }}
-                className={`rounded-xl border p-3 sm:p-4 transition hover-lift cursor-pointer ${
-                  statusColor
-                } ${mobileCard} ${
+                className={`w-full max-w-full min-w-0 box-border rounded-xl border p-3 sm:p-4 transition hover-lift cursor-pointer ${statusColor} ${mobileCard} ${
                   darkTheme
                     ? 'hover:bg-[#17243c] md:hover:bg-white'
                     : 'hover:bg-slate-50'
                 } md:card-light md:rounded-xl md:p-4 md:text-gray-800`}
               >
-                <div className="flex items-start gap-3">
+                <div className="w-full min-w-0 flex items-start gap-3">
                   {canChangeStatus ? (
                     <button
                       type="button"
@@ -525,7 +528,7 @@ export default function AllTasks({ user }: AllTasksProps) {
                     )}
 
                     <div className="flex flex-col gap-1.5 mt-3 text-xs">
-                      <span className="text-purple-400 md:text-purple-600">
+                      <span className="text-purple-400 md:text-purple-600 break-words">
                         <span className="opacity-70">Исполнитель:</span> {assignee}
                       </span>
 

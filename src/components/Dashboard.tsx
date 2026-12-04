@@ -237,6 +237,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
 
       <div className={`flex-1 flex flex-col min-h-0 md:min-h-screen relative z-10 ${getSectionBackground(activeSection)} transition-colors duration-300`}>
 
+        
         {/* МОБИЛЬНАЯ ГЛАВНАЯ */}
         {mobileHome && (
           <div className="md:hidden h-full min-h-0 overflow-y-auto relative bg-[#090d1b] text-white px-4 pt-5 pb-6 flex flex-col">
@@ -244,12 +245,11 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
             {/* Декоративные свечения */}
             <div className="absolute top-[-100px] right-[-100px] w-72 h-72 rounded-full bg-blue-600/20 blur-[90px] pointer-events-none" />
             <div className="absolute top-[300px] left-[-120px] w-64 h-64 rounded-full bg-purple-600/15 blur-[90px] pointer-events-none" />
-            <div className="absolute bottom-[-100px] right-[-80px] w-64 h-64 rounded-full bg-indigo-600/15 blur-[90px] pointer-events-none" />
 
-            {/* Верхняя панель */}
-            <div className="relative z-10 flex items-center justify-between mb-7">
+            {/* Логотип и кнопки */}
+            <div className="relative z-10 flex items-center justify-between mb-6 flex-shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500/30 to-purple-600/30 border border-white/15 shadow-lg shadow-blue-900/30 flex items-center justify-center flex-shrink-0">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500/30 to-purple-600/30 border border-white/15 flex items-center justify-center flex-shrink-0">
                   <img
                     src={`${import.meta.env.BASE_URL}logo.svg`}
                     alt="Логотип Синхрон"
@@ -257,7 +257,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                   />
                 </div>
 
-                <div className="min-w-0">
+                <div>
                   <h1 className="text-white font-bold text-2xl tracking-wide">
                     Синхрон
                   </h1>
@@ -267,10 +267,10 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="flex items-center gap-2">
                 <button
                   onClick={() => setDarkTheme((previous) => !previous)}
-                  className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-blue-100 hover:bg-white/10 transition"
+                  className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-blue-100"
                   title={darkTheme ? 'Светлая тема' : 'Тёмная тема'}
                   aria-label="Переключить тему"
                 >
@@ -288,7 +288,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
 
                 <button
                   onClick={onLogout}
-                  className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-white/60 hover:text-red-300 hover:bg-red-500/10 transition"
+                  className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-white/60 hover:text-red-300"
                   title="Выйти"
                   aria-label="Выйти из аккаунта"
                 >
@@ -299,75 +299,44 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
               </div>
             </div>
 
-            {/* Приветствие */}
-            <div className="relative z-10 mb-5">
-              <p className="text-blue-300/70 text-xs uppercase tracking-[0.2em] mb-1">
-                Рабочее пространство
-              </p>
-              <h2 className="text-white text-2xl font-bold leading-tight">
-                Добро пожаловать!
-              </h2>
-              <p className="text-slate-400 text-sm mt-1">
-                Всё важное для работы — в одном месте.
-              </p>
-            </div>
-
             {/* Карточка аккаунта */}
-            <div className="relative z-10 mb-6 rounded-2xl border border-white/10 bg-gradient-to-br from-[#182440] to-[#11172a] p-4 shadow-xl shadow-black/20 overflow-hidden">
-              <div className="absolute top-0 right-0 w-36 h-36 bg-blue-500/10 rounded-full blur-3xl" />
-
-              <div className="relative flex items-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-xl font-bold shadow-lg shadow-blue-900/40 flex-shrink-0">
+            <div className="relative z-10 mb-6 flex-shrink-0 min-h-[145px] h-auto rounded-2xl border border-blue-300/20 bg-gradient-to-br from-[#1c2b4c] to-[#11172a] p-4 shadow-xl shadow-black/20">
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-xl font-bold shadow-lg flex-shrink-0">
                   {user.name.charAt(0)}
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <p className="text-white font-semibold text-base truncate">
+                  <p className="text-white font-semibold text-base break-words">
                     {user.name}
                   </p>
-                  <p className="text-slate-400 text-xs truncate mt-0.5">
+                  <p className="text-slate-400 text-xs break-all mt-1">
                     {user.email}
                   </p>
                   <span className="inline-flex mt-2 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-blue-400/10 text-blue-200 border border-blue-300/20">
                     {getRoleLabel(user.role)}
                   </span>
                 </div>
-
-                <div className="text-blue-300/70">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 5l7 7-7 7" />
-                  </svg>
-                </div>
               </div>
 
-              <div className="relative flex justify-between items-center mt-4 pt-3 border-t border-white/10">
-                <div>
-                  <p className="text-slate-500 text-[10px] uppercase tracking-wider">
-                    Сегодня
-                  </p>
-                  <p className="text-slate-300 text-xs mt-1">
-                    {currentDate}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-slate-500 text-[10px] uppercase tracking-wider">
-                    Московское время
-                  </p>
-                  <p className="text-blue-200 text-sm font-semibold tabular-nums mt-1">
-                    {currentTime}
-                  </p>
-                </div>
+              <div className="flex justify-between items-center mt-4 pt-3 border-t border-white/10">
+                <span className="text-slate-400 text-xs">
+                  {currentDate}
+                </span>
+                <span className="text-blue-200 text-xs font-semibold tabular-nums">
+                  МСК {currentTime}
+                </span>
               </div>
             </div>
 
-            {/* Быстрая статистика */}
-            <div className="relative z-10 grid grid-cols-2 gap-3 mb-7">
+            {/* Статистика */}
+            <div className="relative z-10 grid grid-cols-2 gap-3 mb-7 flex-shrink-0">
               <div className="rounded-2xl border border-blue-400/20 bg-blue-500/[0.09] p-3.5">
                 <div className="flex items-center justify-between">
                   <span className="text-blue-200/70 text-xs">
                     Активные задачи
                   </span>
-                  <span className="w-8 h-8 rounded-xl bg-blue-400/15 flex items-center justify-center text-base">
+                  <span className="w-8 h-8 rounded-xl bg-blue-400/15 flex items-center justify-center">
                     📋
                   </span>
                 </div>
@@ -384,7 +353,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                   <span className="text-purple-200/70 text-xs">
                     Сообщения
                   </span>
-                  <span className="w-8 h-8 rounded-xl bg-purple-400/15 flex items-center justify-center text-base">
+                  <span className="w-8 h-8 rounded-xl bg-purple-400/15 flex items-center justify-center">
                     💬
                   </span>
                 </div>
@@ -397,22 +366,13 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
               </div>
             </div>
 
-            {/* Заголовок меню */}
-            <div className="relative z-10 flex items-end justify-between mb-3">
-              <div>
-                <h2 className="text-white text-lg font-bold">
-                  Рабочие разделы
-                </h2>
-                <p className="text-slate-500 text-xs mt-1">
-                  Выберите нужный инструмент
-                </p>
-              </div>
-              <span className="text-slate-600 text-[10px] uppercase tracking-wider">
-                Меню
-              </span>
+            {/* Рабочие разделы */}
+            <div className="relative z-10 mb-3 flex-shrink-0">
+              <h2 className="text-white text-lg font-bold">
+                Разделы
+              </h2>
             </div>
 
-            {/* Меню */}
             <nav className="relative z-10 flex flex-col gap-2.5 pb-5">
               {mobileMenuItems.map((item) => {
                 const badgeCount =
@@ -431,7 +391,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                         ? handleCreateTask()
                         : handleSectionChange(item.id)
                     }
-                    className="group relative w-full flex items-center gap-3.5 p-3 rounded-2xl border border-white/[0.09] bg-gradient-to-r from-[#182139] to-[#11182a] shadow-lg shadow-black/10 text-left transition-all duration-200 active:scale-[0.98] hover:border-blue-400/30 hover:from-[#202d4b] hover:to-[#171e35]"
+                    className="group relative w-full flex items-center gap-3.5 p-3 rounded-2xl border border-white/[0.09] bg-gradient-to-r from-[#182139] to-[#11182a] shadow-lg shadow-black/10 text-left transition-all duration-200 active:scale-[0.98] hover:border-blue-400/30"
                   >
                     <span className={`w-12 h-12 flex items-center justify-center rounded-xl bg-gradient-to-br ${item.accent} shadow-lg text-xl flex-shrink-0`}>
                       {item.icon}
@@ -447,7 +407,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                     </span>
 
                     {badgeCount > 0 && (
-                      <span className="bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs font-bold rounded-full min-w-6 h-6 px-1.5 flex items-center justify-center shadow-lg shadow-red-950/30">
+                      <span className="bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs font-bold rounded-full min-w-6 h-6 px-1.5 flex items-center justify-center">
                         {badgeCount > 99 ? '99+' : badgeCount}
                       </span>
                     )}
@@ -460,14 +420,14 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
               })}
             </nav>
 
-            {/* Нижняя подпись */}
             <div className="relative z-10 mt-auto pt-3 border-t border-white/[0.07] text-center">
               <p className="text-slate-600 text-[10px] tracking-wider">
-                СИНХРОН · РАБОЧЕЕ ПРОСТРАНСТВО
+                СИНХРОН
               </p>
             </div>
           </div>
         )}
+
 
         {/* МОБИЛЬНАЯ ШАПКА РАЗДЕЛА */}
         {!mobileHome && (

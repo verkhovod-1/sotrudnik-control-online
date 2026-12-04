@@ -35,7 +35,13 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
     setActiveSection('tasks');
     setCreateTaskRequest((previous) => previous + 1);
   };
+const handleSectionChange = (section: Section) => {
+  setActiveSection(section);
 
+  if (section !== 'tasks') {
+    setCreateTaskRequest(0);
+  }
+};
   useEffect(() => {
     document.documentElement.dataset.theme = darkTheme ? 'dark' : 'light';
     localStorage.setItem('synchron-theme', darkTheme ? 'dark' : 'light');
@@ -127,7 +133,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
     <div className="min-h-screen flex decorative-bg relative">
       <Sidebar
         activeSection={activeSection}
-        onSectionChange={setActiveSection}
+        onSectionChange={handleSectionChange}
         onCreateTask={handleCreateTask}
         user={user}
         unreadMessages={unreadMessages}

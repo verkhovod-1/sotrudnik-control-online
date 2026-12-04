@@ -44,7 +44,9 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024;
 function isAudioFile(filename: string): boolean {
   return /\.(mp3|wav|m4a|aac|ogg|flac|opus|amr|3gp|webm)$/i.test(filename);
 }
-
+function isImageFile(filename: string): boolean {
+  return /\.(jpg|jpeg|png|gif|webp)$/i.test(filename);
+}
 // Определение MIME-типа аудиофайла
 function getAudioMimeType(filename: string, originalType?: string): string {
   const extension = filename.split('.').pop()?.toLowerCase();
@@ -1214,9 +1216,11 @@ export default function Chat({ user }: ChatProps) {
                               }`}
                             >
                               <div className="flex items-center gap-2">
-                                <span className="text-lg flex-shrink-0">
-                                  {getFileIcon(msg.attachment.name)}
-                                </span>
+                                {!isImageFile(msg.attachment.name) && (
+  <span className="text-lg flex-shrink-0">
+    {getFileIcon(msg.attachment.name)}
+  </span>
+)}
 
                                 <div className="min-w-0 flex-1">
                                   <p className="text-xs font-medium truncate">
@@ -1314,9 +1318,11 @@ export default function Chat({ user }: ChatProps) {
                 {attachment && (
                   <div className="mb-2 p-2 bg-white border border-gray-200 rounded-lg">
                     <div className="flex items-center gap-2">
-                      <span className="text-lg">
-                        {getFileIcon(attachment.name)}
-                      </span>
+                      {!isImageFile(attachment.name) && (
+  <span className="text-lg">
+    {getFileIcon(attachment.name)}
+  </span>
+)}
 
                       <div className="flex-1 min-w-0">
                         <p className="text-gray-800 text-sm truncate">

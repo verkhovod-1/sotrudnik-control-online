@@ -392,7 +392,7 @@ export default function Tasks({
     : 'text-gray-600 border border-transparent hover:bg-white/70 hover:text-gray-800';
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="w-full min-w-0 max-w-full mx-auto md:max-w-6xl">
 
       {/* Заголовок и статистика */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-5 md:mb-6">
@@ -427,14 +427,14 @@ export default function Tasks({
       </div>
 
       {/* Фильтры */}
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div className="flex flex-nowrap gap-2 mb-4 overflow-x-auto pb-2">
         {(
           ['all', 'active', 'completed', 'notCompleted'] as const
         ).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`px-3 py-2 md:py-1.5 rounded-xl md:rounded-lg text-xs sm:text-sm transition ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2 md:py-1.5 rounded-xl md:rounded-lg text-xs sm:text-sm transition ${
               filter === f ? filterActive : filterInactive
             }`}
           >
@@ -449,8 +449,8 @@ export default function Tasks({
         ))}
       </div>
 
-      {/* Прокручиваемый список задач */}
-      <div className="max-h-[65vh] min-h-[220px] overflow-y-auto overscroll-contain pr-1 md:pr-2 space-y-3">
+      {/* Список задач */}
+      <div className="min-h-0 md:max-h-[65vh] md:min-h-[220px] md:overflow-y-auto md:overscroll-contain pr-1 md:pr-2 space-y-3">
 
         {loading ? (
           <div className={`text-center py-12 rounded-2xl border ${cardStyle} ${secondaryColor}`}>
@@ -510,12 +510,20 @@ export default function Tasks({
                   cardStyle
                 } ${
                   task.completed
-                    ? 'border-l-4 border-l-green-500'
+                    ? darkTheme
+                      ? 'border-green-500/50'
+                      : 'border-green-300'
                     : task.notCompleted
-                    ? 'border-l-4 border-l-red-500'
+                    ? darkTheme
+                      ? 'border-red-500/50'
+                      : 'border-red-300'
                     : isOverdue(task)
-                    ? 'border-l-4 border-l-red-400'
-                    : 'border-l-4 border-l-blue-500'
+                    ? darkTheme
+                      ? 'border-orange-500/50'
+                      : 'border-orange-300'
+                    : darkTheme
+                    ? 'border-blue-500/40'
+                    : 'border-blue-200'
                 }`}
               >
                 <div className="flex items-start gap-3">

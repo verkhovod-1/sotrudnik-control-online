@@ -326,7 +326,7 @@ export default function AllTasks({ user }: AllTasksProps) {
     : 'bg-white border-slate-200 text-gray-800';
 
   return (
-    <div className={`max-w-6xl mx-auto min-h-full rounded-2xl md:rounded-none ${
+    <div className={`w-full max-w-full min-w-0 overflow-x-hidden mx-auto min-h-full rounded-2xl md:max-w-6xl md:overflow-visible md:rounded-none ${
       darkTheme
         ? 'bg-[#090d1b] text-slate-100 md:bg-transparent md:text-gray-800'
         : 'bg-slate-50 text-gray-800 md:bg-transparent'

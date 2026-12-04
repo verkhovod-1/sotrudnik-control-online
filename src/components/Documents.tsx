@@ -1,5 +1,6 @@
 
 import { useState, useEffect, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { User, Document, DocumentCategory } from '../types';
 import { formatMSKDateTime, findUserById } from '../store';
 import { supabase } from '../lib/supabase';
@@ -556,8 +557,8 @@ function CloudFileActions({ document: doc }: { document: Document }) {
         </button>
       </div>
 
-      {previewUrl && (
-        <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+      {previewUrl && createPortal(
+        <div className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col overflow-hidden">
             <div className="flex items-center justify-between gap-3 p-4 border-b border-gray-200">
               <p className="font-semibold text-gray-800 truncate">
@@ -627,7 +628,8 @@ function CloudFileActions({ document: doc }: { document: Document }) {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

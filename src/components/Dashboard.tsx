@@ -225,7 +225,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
   ];
 
   return (
-    <div className="h-screen md:min-h-screen md:h-auto overflow-hidden md:overflow-visible flex decorative-bg relative">
+    <div className="w-full min-w-0 max-w-full h-screen md:min-h-screen md:h-auto overflow-hidden md:overflow-visible flex decorative-bg relative">
 
       {/* Боковое меню компьютера */}
       <div className="hidden md:block">
@@ -239,7 +239,8 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         />
       </div>
 
-      <div className={`flex-1 flex flex-col min-h-0 md:min-h-screen relative z-10 ${getSectionBackground(activeSection)} transition-colors duration-300`}>
+      {/* Общий контейнер всех разделов */}
+      <div className={`flex-1 min-w-0 w-full md:w-auto max-w-full flex flex-col min-h-0 md:min-h-screen relative z-10 overflow-x-hidden md:overflow-x-visible ${getSectionBackground(activeSection)} transition-colors duration-300`}>
 
         {/* МОБИЛЬНАЯ ГЛАВНАЯ */}
         {mobileHome && (
@@ -547,7 +548,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                 </svg>
               ) : (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.5 14.5A8.5 8.5 0 019.5 3.5a8.5 8.5 0 1011 11z" />
+                  <path strokeLinecap="round" strokeWidth="2" d="M20.5 14.5A8.5 8.5 0 019.5 3.5a8.5 8.5 0 1011 11z" />
                 </svg>
               )}
             </button>
@@ -578,7 +579,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                 </svg>
               ) : (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.5 14.5A8.5 8.5 0 019.5 3.5a8.5 8.5 0 1011 11z" />
+                  <path strokeLinecap="round" strokeWidth="2" d="M20.5 14.5A8.5 8.5 0 019.5 3.5a8.5 8.5 0 1011 11z" />
                 </svg>
               )}
             </button>
@@ -607,7 +608,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         </header>
 
         {/* СОДЕРЖИМОЕ РАЗДЕЛОВ */}
-        <main className={`flex-1 min-h-0 overflow-y-auto p-3 pt-[80px] md:pt-6 md:p-6 ${mobileHome ? 'hidden md:block' : 'block'}`}>
+        <main className={`flex-1 min-h-0 min-w-0 w-full max-w-full overflow-y-auto overflow-x-hidden md:overflow-x-visible p-3 pt-[80px] md:pt-6 md:p-6 ${mobileHome ? 'hidden md:block' : 'block'}`}>
           {activeSection === 'tasks' && (
             <Tasks
               user={user}

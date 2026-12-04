@@ -357,7 +357,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
 
         {/* МОБИЛЬНАЯ ШАПКА РАЗДЕЛА */}
         {!mobileHome && (
-          <header className="md:hidden card-light border-b border-gray-200 px-3 py-3 flex items-center gap-3 sticky top-0 z-20 flex-shrink-0">
+          <header className="md:hidden fixed top-0 left-0 right-0 card-light border-b border-gray-200 px-3 py-3 flex items-center gap-3 z-50">
             <button
               onClick={handleMobileHome}
               className="p-2 rounded-xl text-indigo-600 hover:bg-indigo-50 transition"
@@ -387,7 +387,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
               {darkTheme ? (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <circle cx="12" cy="12" r="4" strokeWidth="2" />
-                  <path strokeLinecap="round" strokeWidth="2" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+                  <path strokeLinecap="round" strokeWidth="2" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3 1.42-1.42" />
                 </svg>
               ) : (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -418,7 +418,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
               {darkTheme ? (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <circle cx="12" cy="12" r="4" strokeWidth="2" />
-                  <path strokeLinecap="round" strokeWidth="2" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42" />
+                  <path strokeLinecap="round" strokeWidth="2" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3 1.42-1.42" />
                 </svg>
               ) : (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -451,7 +451,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         </header>
 
         {/* СОДЕРЖИМОЕ РАЗДЕЛОВ */}
-        <main className={`flex-1 min-h-0 overflow-y-auto p-3 md:p-6 ${mobileHome ? 'hidden md:block' : 'block'}`}>
+        <main className={`flex-1 min-h-0 overflow-y-auto p-3 pt-[80px] md:pt-6 md:p-6 ${mobileHome ? 'hidden md:block' : 'block'}`}>
           {activeSection === 'tasks' && (
             <Tasks
               user={user}

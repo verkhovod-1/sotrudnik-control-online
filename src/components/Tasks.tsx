@@ -17,6 +17,7 @@ interface ProfileInfo {
   id: string;
   full_name: string | null;
 }
+
 export default function Tasks({
   user,
   createTaskRequest,
@@ -177,6 +178,12 @@ export default function Tasks({
     }
   }, [createTaskRequest]);
 
+  // Закрыть окно создания задачи.
+  const handleCloseCreateModal = () => {
+    setShowCreateModal(false);
+    onCancelCreate?.();
+  };
+
   // Отметить задачу выполненной.
   const handleComplete = async (taskId: string) => {
     setError('');
@@ -274,10 +281,6 @@ export default function Tasks({
     assigneeId: string
   ) => {
     setError('');
-const handleCloseCreateModal = () => {
-  setShowCreateModal(false);
-  onCancelCreate?.();
-};
 
     const { error: insertError } = await supabase
       .from('tasks')
@@ -635,11 +638,11 @@ const handleCloseCreateModal = () => {
 
       {showCreateModal && (
         <CreateTaskModal
-  onClose={handleCloseCreateModal}
-  onCreate={handleCreate}
-  assignees={assignees}
-  currentUserId={user.id}
-/>
+          onClose={handleCloseCreateModal}
+          onCreate={handleCreate}
+          assignees={assignees}
+          currentUserId={user.id}
+        />
       )}
 
       {selectedTask && (

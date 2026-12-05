@@ -41,6 +41,21 @@ interface ChatMessage {
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
+function getInitials(fullName?: string): string {
+  const parts = (fullName || '').trim().split(/\s+/).filter(Boolean);
+
+  if (parts.length === 0) return '?';
+
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+
+  return (
+    parts[0].charAt(0) +
+    parts[parts.length - 1].charAt(0)
+  ).toUpperCase();
+}
+
 function isAudioFile(filename: string): boolean {
   return /\.(mp3|wav|m4a|aac|ogg|flac|opus|amr|3gp|webm)$/i.test(filename);
 }
@@ -120,6 +135,11 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setImageOpen(false);
+
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+        }
+
         setPreviewUrl(null);
         setPreviewText('');
         setPreviewType('');
@@ -990,16 +1010,16 @@ export default function Chat({ user }: ChatProps) {
 
         {/* Список сотрудников */}
         <div
-          className={`w-full md:w-80 md:flex-shrink-0 min-w-0 min-h-0 border-r border-gray-200 flex flex-col overflow-hidden ${
+          className={`w-full md:w-80 md:flex-shrink-0 min-w-0 min-h-0 border-r border-gray-200 dark:border-slate-700 flex flex-col overflow-hidden ${
             selectedUser ? 'hidden md:flex' : 'flex'
           }`}
         >
-          <div className="p-4 border-b border-gray-200 bg-gray-50/80 flex-shrink-0">
-            <h3 className="text-gray-800 font-semibold">
+          <div className="p-4 border-b border-gray-200 dark:border-slate-700 bg-gray-50/80 dark:bg-slate-800 flex-shrink-0">
+            <h3 className="text-gray-800 dark:text-white font-semibold">
               Сотрудники
             </h3>
 
-            <p className="text-gray-600 text-xs mt-1">
+            <p className="text-gray-600 dark:text-slate-400 text-xs mt-1">
               Выберите сотрудника для чата
             </p>
 
@@ -1040,20 +1060,20 @@ export default function Chat({ user }: ChatProps) {
                     }}
                     className={`chat-contact-row w-full flex items-center gap-3 px-4 py-3.5 text-left transition-all duration-200 ${
                       selectedUser === contact.id
-                        ? 'chat-contact-selected bg-gradient-to-r from-indigo-50 to-purple-50 border-l-2 border-indigo-500'
-                        : 'chat-contact-unselected hover:bg-gray-50'
+                        ? 'chat-contact-selected bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/70 dark:to-purple-950/50 border-l-2 border-indigo-500'
+                        : 'chat-contact-unselected hover:bg-gray-50 dark:hover:bg-slate-800/70'
                     }`}
                   >
-                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-sm">
-                      {contact.full_name?.charAt(0) || '?'}
+                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-md shadow-indigo-500/20 ring-2 ring-white dark:ring-slate-700">
+                      {getInitials(contact.full_name)}
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <p className="text-gray-800 text-sm font-medium truncate">
+                      <p className="text-gray-800 dark:text-slate-100 text-sm font-medium truncate">
                         {contact.full_name}
                       </p>
 
-                      <p className="text-gray-500 text-xs mt-0.5">
+                      <p className="text-gray-500 dark:text-slate-400 text-xs mt-0.5">
                         {getRoleName(contact.role)}
                       </p>
                     </div>
@@ -1107,11 +1127,11 @@ export default function Chat({ user }: ChatProps) {
           ) : (
             <>
               {/* Заголовок переписки */}
-              <div className="p-3 sm:p-4 border-b border-gray-200 bg-gray-50/80 flex flex-col gap-3 flex-shrink-0">
+              <div className="p-3 sm:p-4 border-b border-gray-200 dark:border-slate-700 bg-gray-50/80 dark:bg-slate-800 flex flex-col gap-3 flex-shrink-0">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     onClick={() => setSelectedUser(null)}
-                    className="md:hidden w-9 h-9 flex-shrink-0 rounded-xl flex items-center justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition"
+                    className="md:hidden w-9 h-9 flex-shrink-0 rounded-xl flex items-center justify-center text-gray-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-slate-700 transition"
                     aria-label="Назад к сотрудникам"
                   >
                     <svg
@@ -1129,16 +1149,16 @@ export default function Chat({ user }: ChatProps) {
                     </svg>
                   </button>
 
-                  <div className="w-10 h-10 flex-shrink-0 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
-                    {selectedContact?.full_name?.charAt(0) || '?'}
+                  <div className="w-10 h-10 flex-shrink-0 rounded-full bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm shadow-md shadow-indigo-500/20 ring-2 ring-white dark:ring-slate-700">
+                    {getInitials(selectedContact?.full_name)}
                   </div>
 
                   <div className="min-w-0">
-                    <p className="text-gray-800 font-semibold text-sm truncate">
+                    <p className="text-gray-800 dark:text-white font-semibold text-sm truncate">
                       {selectedContact?.full_name || 'Сотрудник'}
                     </p>
 
-                    <p className="text-gray-500 text-xs mt-0.5">
+                    <p className="text-gray-500 dark:text-slate-400 text-xs mt-0.5">
                       {selectedContact
                         ? getRoleName(selectedContact.role)
                         : 'Личный чат'}

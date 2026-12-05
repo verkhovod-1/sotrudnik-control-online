@@ -44,10 +44,11 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024;
 function isAudioFile(filename: string): boolean {
   return /\.(mp3|wav|m4a|aac|ogg|flac|opus|amr|3gp|webm)$/i.test(filename);
 }
+
 function isImageFile(filename: string): boolean {
   return /\.(jpg|jpeg|png|gif|webp)$/i.test(filename);
 }
-// Определение MIME-типа аудиофайла
+
 function getAudioMimeType(filename: string, originalType?: string): string {
   const extension = filename.split('.').pop()?.toLowerCase();
 
@@ -70,9 +71,6 @@ function getAudioMimeType(filename: string, originalType?: string): string {
     'application/octet-stream';
 }
 
-// Просмотр вложений непосредственно в чате
-
-
 function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageError, setImageError] = useState(false);
@@ -89,7 +87,6 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
     'jpg', 'jpeg', 'png', 'gif', 'webp'
   ].includes(ext);
 
-  // Загружаем миниатюру изображения
   useEffect(() => {
     if (!isImageFile) return;
 
@@ -117,7 +114,6 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
     };
   }, [file.file_path, isImageFile]);
 
-  // Закрытие полноэкранного изображения клавишей Escape
   useEffect(() => {
     if (!imageOpen && !previewUrl) return;
 
@@ -137,7 +133,6 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
     };
   }, [imageOpen, previewUrl]);
 
-  // Для изображений показываем миниатюру прямо в сообщении
   if (isImageFile) {
     return (
       <>
@@ -153,14 +148,14 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
           <button
             type="button"
             onClick={() => setImageOpen(true)}
-            className="block mt-2 max-w-full rounded-lg overflow-hidden"
+            className="block mt-2 max-w-full rounded-xl overflow-hidden"
             title="Открыть изображение"
           >
             <img
               src={imageUrl}
               alt={file.name}
               loading="lazy"
-              className="block max-w-[220px] max-h-[220px] w-auto h-auto object-contain rounded-lg"
+              className="block max-w-[220px] max-h-[220px] w-auto h-auto object-contain rounded-xl"
             />
           </button>
         )}
@@ -195,7 +190,6 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
     );
   }
 
-  // Определение MIME-типа остальных файлов
   const getMimeType = (name: string, originalType: string) => {
     const extension = name.split('.').pop()?.toLowerCase() || '';
 
@@ -274,7 +268,7 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
         type="button"
         onClick={openPreview}
         disabled={loadingPreview}
-        className="p-1 hover:opacity-70 disabled:opacity-40"
+        className="p-1.5 rounded-lg hover:bg-black/5 transition disabled:opacity-40"
         title="Просмотреть файл"
       >
         {loadingPreview ? (
@@ -303,7 +297,7 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
           onClick={() => setPreviewUrl(null)}
         >
           <div
-            className="bg-white rounded-xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden"
+            className="bg-white rounded-2xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 p-3 border-b border-gray-200 flex-shrink-0">
@@ -361,7 +355,6 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
     </>
   );
 }
-
 
 function AudioAttachment({ file }: { file: ChatAttachment }) {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -476,7 +469,6 @@ export default function Chat({ user }: ChatProps) {
     );
   });
 
-  // Предварительное прослушивание аудиозаписи
   useEffect(() => {
     if (!attachment || !isAudioFile(attachment.name)) {
       setAttachmentPreviewUrl(null);
@@ -491,7 +483,6 @@ export default function Chat({ user }: ChatProps) {
     };
   }, [attachment]);
 
-  // Очистка микрофона и таймера при закрытии компонента
   useEffect(() => {
     return () => {
       if (recordingTimerRef.current) {
@@ -502,7 +493,6 @@ export default function Chat({ user }: ChatProps) {
     };
   }, []);
 
-  // Загрузка списка сотрудников
   const loadContacts = useCallback(async () => {
     const { data, error } = await supabase.rpc('get_chat_contacts');
 
@@ -515,7 +505,6 @@ export default function Chat({ user }: ChatProps) {
     setContacts((data || []) as Contact[]);
   }, []);
 
-  // Загрузка непрочитанных сообщений
   const loadUnreadCounts = useCallback(async () => {
     const { data, error } = await supabase
       .from('chat_messages')
@@ -538,7 +527,6 @@ export default function Chat({ user }: ChatProps) {
     setUnreadCounts(counts);
   }, [user.id]);
 
-  // Загрузка переписки
   const loadMessages = useCallback(async () => {
     if (!selectedUser) return;
 
@@ -558,7 +546,6 @@ export default function Chat({ user }: ChatProps) {
     setMessages((data || []) as ChatMessage[]);
   }, [selectedUser, user.id]);
 
-  // Отметка входящих сообщений как прочитанных
   const markAsRead = useCallback(async () => {
     if (!selectedUser) return;
 
@@ -577,13 +564,11 @@ export default function Chat({ user }: ChatProps) {
     await loadUnreadCounts();
   }, [selectedUser, user.id, loadUnreadCounts]);
 
-  // Первоначальная загрузка
   useEffect(() => {
     loadContacts();
     loadUnreadCounts();
   }, [loadContacts, loadUnreadCounts]);
 
-  // Загрузка переписки и отметка прочтения
   useEffect(() => {
     if (!selectedUser) {
       setMessages([]);
@@ -621,7 +606,6 @@ export default function Chat({ user }: ChatProps) {
     loadUnreadCounts,
   ]);
 
-  // Прокрутка только при появлении нового сообщения
   useEffect(() => {
     if (messages.length === 0) return;
 
@@ -661,7 +645,6 @@ export default function Chat({ user }: ChatProps) {
     }
   }, [messages]);
 
-  // Выбор файла
   const handleFileAttach = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
 
@@ -683,7 +666,6 @@ export default function Chat({ user }: ChatProps) {
     e.target.value = '';
   };
 
-  // Начало записи голоса
   const startRecording = async () => {
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
@@ -819,7 +801,6 @@ export default function Chat({ user }: ChatProps) {
     }
   };
 
-  // Остановка записи
   const stopRecording = () => {
     if (
       mediaRecorderRef.current &&
@@ -829,7 +810,6 @@ export default function Chat({ user }: ChatProps) {
     }
   };
 
-  // Отправка сообщения
   const handleSend = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -926,7 +906,6 @@ export default function Chat({ user }: ChatProps) {
     }
   };
 
-  // Удаление собственного сообщения
   const handleDeleteMessage = async (msg: ChatMessage) => {
     const confirmed = window.confirm(
       'Удалить это сообщение у обоих участников?'
@@ -968,7 +947,6 @@ export default function Chat({ user }: ChatProps) {
     }
   };
 
-  // Скачивание вложения
   const handleDownload = async (file: ChatAttachment) => {
     try {
       const { data, error } = await supabase.storage
@@ -1001,8 +979,8 @@ export default function Chat({ user }: ChatProps) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto h-[calc(100vh-180px)]">
-      <div className="flex card-light rounded-xl h-full overflow-hidden">
+    <div className="max-w-6xl mx-auto h-[calc(100dvh-160px)] min-h-[480px]">
+      <div className="flex card-light rounded-2xl border border-gray-200 shadow-sm h-full overflow-hidden">
 
         {/* Список сотрудников */}
         <div
@@ -1010,7 +988,7 @@ export default function Chat({ user }: ChatProps) {
             selectedUser ? 'hidden md:flex' : 'flex'
           }`}
         >
-          <div className="p-4 border-b border-gray-200">
+          <div className="p-4 border-b border-gray-200 bg-gray-50/80">
             <h3 className="text-gray-800 font-semibold">
               Сотрудники
             </h3>
@@ -1019,7 +997,7 @@ export default function Chat({ user }: ChatProps) {
               Выберите сотрудника для чата
             </p>
 
-            <div className="mt-2">
+            <div className="mt-3">
               <SearchBar
                 value={contactSearch}
                 onChange={setContactSearch}
@@ -1054,13 +1032,13 @@ export default function Chat({ user }: ChatProps) {
                       setSelectedUser(contact.id);
                       setMessageSearch('');
                     }}
-                    className={`chat-contact-row w-full flex items-center gap-3 px-4 py-3 text-left transition ${
+                    className={`chat-contact-row w-full flex items-center gap-3 px-4 py-3.5 text-left transition-all duration-200 ${
                       selectedUser === contact.id
                         ? 'chat-contact-selected bg-gradient-to-r from-indigo-50 to-purple-50 border-l-2 border-indigo-500'
                         : 'chat-contact-unselected hover:bg-gray-50'
                     }`}
                   >
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-r from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-sm">
                       {contact.full_name?.charAt(0) || '?'}
                     </div>
 
@@ -1069,13 +1047,13 @@ export default function Chat({ user }: ChatProps) {
                         {contact.full_name}
                       </p>
 
-                      <p className="text-gray-500 text-xs">
+                      <p className="text-gray-500 text-xs mt-0.5">
                         {getRoleName(contact.role)}
                       </p>
                     </div>
 
                     {unread > 0 && (
-                      <span className="bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
+                      <span className="bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs rounded-full min-w-5 h-5 px-1 flex items-center justify-center shadow-sm">
                         {unread > 99 ? '99+' : unread}
                       </span>
                     )}
@@ -1093,35 +1071,42 @@ export default function Chat({ user }: ChatProps) {
           }`}
         >
           {!selectedUser ? (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="text-center">
-                <svg
-                  className="w-16 h-16 text-gray-400 mx-auto mb-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1}
-                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                  />
-                </svg>
+            <div className="flex-1 flex items-center justify-center bg-gray-50/50">
+              <div className="text-center px-6">
+                <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center mx-auto mb-5 shadow-sm">
+                  <svg
+                    className="w-10 h-10 text-indigo-500"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                    />
+                  </svg>
+                </div>
 
-                <p className="text-gray-500">
-                  Выберите сотрудника для начала диалога
+                <p className="text-gray-700 font-medium">
+                  Ваши сообщения
+                </p>
+
+                <p className="text-gray-500 text-sm mt-2">
+                  Выберите сотрудника, чтобы начать диалог
                 </p>
               </div>
             </div>
           ) : (
             <>
               {/* Заголовок переписки */}
-              <div className="p-4 border-b border-gray-200 flex flex-col gap-3">
+              <div className="p-4 border-b border-gray-200 bg-gray-50/80 flex flex-col gap-3">
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setSelectedUser(null)}
-                    className="md:hidden text-gray-600 hover:text-gray-800"
+                    className="md:hidden w-9 h-9 rounded-xl flex items-center justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition"
+                    aria-label="Назад к сотрудникам"
                   >
                     <svg
                       className="w-5 h-5"
@@ -1138,17 +1123,19 @@ export default function Chat({ user }: ChatProps) {
                     </svg>
                   </button>
 
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-r from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-xs">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
                     {selectedContact?.full_name?.charAt(0) || '?'}
                   </div>
 
-                  <div>
-                    <p className="text-gray-800 font-medium text-sm">
+                  <div className="min-w-0">
+                    <p className="text-gray-800 font-semibold text-sm truncate">
                       {selectedContact?.full_name || 'Сотрудник'}
                     </p>
 
-                    <p className="text-gray-500 text-xs">
-                      Личный чат
+                    <p className="text-gray-500 text-xs mt-0.5">
+                      {selectedContact
+                        ? getRoleName(selectedContact.role)
+                        : 'Личный чат'}
                     </p>
                   </div>
                 </div>
@@ -1163,7 +1150,7 @@ export default function Chat({ user }: ChatProps) {
               {/* Сообщения */}
               <div
                 ref={messagesContainerRef}
-                className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3"
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 bg-gray-50/50"
                 onScroll={(e) => {
                   const element = e.currentTarget;
 
@@ -1197,30 +1184,30 @@ export default function Chat({ user }: ChatProps) {
                         }`}
                       >
                         <div
-                          className={`max-w-[70%] rounded-2xl px-4 py-2 ${
+                          className={`max-w-[85%] sm:max-w-[70%] rounded-2xl px-4 py-3 shadow-sm ${
                             isMe
-                              ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-br-md shadow-md'
+                              ? 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-br-md'
                               : 'bg-white text-gray-800 rounded-bl-md border border-gray-200'
                           }`}
                         >
                           {msg.text && (
-                            <p className="text-sm whitespace-pre-wrap break-words">
+                            <p className="text-sm whitespace-pre-wrap break-words leading-relaxed">
                               {msg.text}
                             </p>
                           )}
 
                           {msg.attachment && (
                             <div
-                              className={`mt-1 p-2 rounded-lg ${
+                              className={`mt-2 p-2.5 rounded-xl ${
                                 isMe ? 'bg-white/20' : 'bg-gray-50'
                               }`}
                             >
                               <div className="flex items-center gap-2">
                                 {!isImageFile(msg.attachment.name) && (
-  <span className="text-lg flex-shrink-0">
-    {getFileIcon(msg.attachment.name)}
-  </span>
-)}
+                                  <span className="text-lg flex-shrink-0">
+                                    {getFileIcon(msg.attachment.name)}
+                                  </span>
+                                )}
 
                                 <div className="min-w-0 flex-1">
                                   <p className="text-xs font-medium truncate">
@@ -1228,7 +1215,7 @@ export default function Chat({ user }: ChatProps) {
                                   </p>
 
                                   <p
-                                    className={`text-xs ${
+                                    className={`text-xs mt-0.5 ${
                                       isMe
                                         ? 'text-indigo-100'
                                         : 'text-gray-500'
@@ -1245,7 +1232,7 @@ export default function Chat({ user }: ChatProps) {
                                   onClick={() =>
                                     handleDownload(msg.attachment!)
                                   }
-                                  className="p-1 hover:opacity-70"
+                                  className="p-1.5 rounded-lg hover:bg-black/5 transition"
                                   title="Скачать файл"
                                 >
                                   <svg
@@ -1270,9 +1257,9 @@ export default function Chat({ user }: ChatProps) {
                             </div>
                           )}
 
-                          <div className="flex items-center justify-between gap-3 mt-1">
+                          <div className="flex items-center justify-between gap-3 mt-2">
                             <p
-                              className={`text-xs ${
+                              className={`text-[11px] ${
                                 isMe ? 'text-indigo-100' : 'text-gray-500'
                               }`}
                             >
@@ -1284,7 +1271,7 @@ export default function Chat({ user }: ChatProps) {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteMessage(msg)}
-                                className="text-indigo-100 hover:text-red-200 transition"
+                                className="text-indigo-100 hover:text-red-200 transition p-0.5"
                                 title="Удалить сообщение"
                               >
                                 <svg
@@ -1313,23 +1300,23 @@ export default function Chat({ user }: ChatProps) {
               {/* Форма отправки */}
               <form
                 onSubmit={handleSend}
-                className="p-4 border-t border-gray-200"
+                className="p-3 sm:p-4 border-t border-gray-200 bg-white"
               >
                 {attachment && (
-                  <div className="mb-2 p-2 bg-white border border-gray-200 rounded-lg">
+                  <div className="mb-3 p-3 bg-gray-50 border border-gray-200 rounded-xl">
                     <div className="flex items-center gap-2">
                       {!isImageFile(attachment.name) && (
-  <span className="text-lg">
-    {getFileIcon(attachment.name)}
-  </span>
-)}
+                        <span className="text-lg">
+                          {getFileIcon(attachment.name)}
+                        </span>
+                      )}
 
                       <div className="flex-1 min-w-0">
-                        <p className="text-gray-800 text-sm truncate">
+                        <p className="text-gray-800 text-sm font-medium truncate">
                           {attachment.name}
                         </p>
 
-                        <p className="text-gray-500 text-xs">
+                        <p className="text-gray-500 text-xs mt-0.5">
                           {formatFileSize(attachment.size)}
                         </p>
                       </div>
@@ -1337,7 +1324,7 @@ export default function Chat({ user }: ChatProps) {
                       <button
                         type="button"
                         onClick={() => setAttachment(null)}
-                        className="text-gray-400 hover:text-red-500 transition"
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 transition"
                         title="Удалить вложение"
                       >
                         <svg
@@ -1362,7 +1349,7 @@ export default function Chat({ user }: ChatProps) {
                         playsInline
                         preload="metadata"
                         src={attachmentPreviewUrl}
-                        className="w-full mt-2"
+                        className="w-full mt-3"
                       >
                         Ваш браузер не поддерживает воспроизведение аудио.
                       </audio>
@@ -1371,14 +1358,14 @@ export default function Chat({ user }: ChatProps) {
                 )}
 
                 {isRecording && (
-                  <div className="mb-2 text-red-600 text-sm font-medium">
+                  <div className="mb-3 flex items-center gap-2 text-red-600 text-sm font-medium bg-red-50 rounded-xl px-3 py-2">
                     <span className="animate-pulse">●</span>
-                    {' '}Идёт запись: {Math.floor(recordingTime / 60)}:
+                    Идёт запись: {Math.floor(recordingTime / 60)}:
                     {String(recordingTime % 60).padStart(2, '0')}
                   </div>
                 )}
 
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -1390,7 +1377,7 @@ export default function Chat({ user }: ChatProps) {
                     type="button"
                     disabled={isRecording || sending}
                     onClick={() => fileInputRef.current?.click()}
-                    className="p-2 text-gray-600 hover:text-indigo-600 transition rounded-lg hover:bg-gray-50 disabled:opacity-40"
+                    className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 transition rounded-xl disabled:opacity-40"
                     title="Прикрепить файл"
                   >
                     <svg
@@ -1412,10 +1399,10 @@ export default function Chat({ user }: ChatProps) {
                     type="button"
                     disabled={sending || (!isRecording && !!attachment)}
                     onClick={isRecording ? stopRecording : startRecording}
-                    className={`p-2 transition rounded-lg ${
+                    className={`w-10 h-10 flex-shrink-0 flex items-center justify-center transition rounded-xl ${
                       isRecording
                         ? 'text-red-600 bg-red-50'
-                        : 'text-gray-600 hover:text-indigo-600 hover:bg-gray-50'
+                        : 'text-gray-500 hover:text-indigo-600 hover:bg-indigo-50'
                     } disabled:opacity-40`}
                     title={
                       isRecording
@@ -1442,7 +1429,7 @@ export default function Chat({ user }: ChatProps) {
                     type="text"
                     value={messageText}
                     onChange={(e) => setMessageText(e.target.value)}
-                    className="flex-1 min-w-0 px-4 py-2 bg-white border border-gray-300 rounded-lg text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                    className="flex-1 min-w-0 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-300 transition"
                     placeholder="Введите сообщение..."
                     disabled={isRecording}
                   />
@@ -1454,7 +1441,8 @@ export default function Chat({ user }: ChatProps) {
                       isRecording ||
                       (!messageText.trim() && !attachment)
                     }
-                    className="px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg hover:from-indigo-600 hover:to-purple-700 transition shadow-md disabled:opacity-50"
+                    className="w-11 h-11 flex-shrink-0 flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-xl hover:from-indigo-600 hover:to-purple-700 transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                    title="Отправить сообщение"
                   >
                     {sending ? (
                       <span className="text-sm">...</span>

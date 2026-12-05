@@ -294,7 +294,10 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
       {previewUrl && (
         <div
           className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-2"
-          onClick={() => setPreviewUrl(null)}
+          onClick={() => {
+            URL.revokeObjectURL(previewUrl);
+            setPreviewUrl(null);
+          }}
         >
           <div
             className="bg-white rounded-2xl w-full max-w-5xl h-[92vh] flex flex-col overflow-hidden"
@@ -307,7 +310,10 @@ function ChatAttachmentPreview({ file }: { file: ChatAttachment }) {
 
               <button
                 type="button"
-                onClick={() => setPreviewUrl(null)}
+                onClick={() => {
+                  URL.revokeObjectURL(previewUrl);
+                  setPreviewUrl(null);
+                }}
                 className="w-10 h-10 rounded-full bg-gray-100 text-gray-800 text-3xl flex items-center justify-center"
                 aria-label="Закрыть"
               >
@@ -979,16 +985,16 @@ export default function Chat({ user }: ChatProps) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto h-[calc(100dvh-160px)] min-h-[480px]">
-      <div className="flex card-light rounded-2xl border border-gray-200 shadow-sm h-full overflow-hidden">
+    <div className="w-full max-w-6xl mx-auto h-[calc(100dvh-220px)] min-h-0 max-h-[calc(100dvh-220px)] overflow-hidden">
+      <div className="flex w-full h-full min-h-0 min-w-0 card-light rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
 
         {/* Список сотрудников */}
         <div
-          className={`w-full md:w-80 border-r border-gray-200 flex flex-col ${
+          className={`w-full md:w-80 md:flex-shrink-0 min-w-0 min-h-0 border-r border-gray-200 flex flex-col overflow-hidden ${
             selectedUser ? 'hidden md:flex' : 'flex'
           }`}
         >
-          <div className="p-4 border-b border-gray-200 bg-gray-50/80">
+          <div className="p-4 border-b border-gray-200 bg-gray-50/80 flex-shrink-0">
             <h3 className="text-gray-800 font-semibold">
               Сотрудники
             </h3>
@@ -1006,7 +1012,7 @@ export default function Chat({ user }: ChatProps) {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             {filteredContacts.length === 0 ? (
               <div className="p-4 text-center text-gray-500 text-sm">
                 {contacts.length === 0
@@ -1066,12 +1072,12 @@ export default function Chat({ user }: ChatProps) {
 
         {/* Область переписки */}
         <div
-          className={`flex-1 flex flex-col min-h-0 ${
+          className={`flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden ${
             !selectedUser ? 'hidden md:flex' : 'flex'
           }`}
         >
           {!selectedUser ? (
-            <div className="flex-1 flex items-center justify-center bg-gray-50/50">
+            <div className="flex-1 min-h-0 flex items-center justify-center bg-gray-50/50">
               <div className="text-center px-6">
                 <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center mx-auto mb-5 shadow-sm">
                   <svg
@@ -1101,11 +1107,11 @@ export default function Chat({ user }: ChatProps) {
           ) : (
             <>
               {/* Заголовок переписки */}
-              <div className="p-4 border-b border-gray-200 bg-gray-50/80 flex flex-col gap-3">
-                <div className="flex items-center gap-3">
+              <div className="p-3 sm:p-4 border-b border-gray-200 bg-gray-50/80 flex flex-col gap-3 flex-shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
                   <button
                     onClick={() => setSelectedUser(null)}
-                    className="md:hidden w-9 h-9 rounded-xl flex items-center justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition"
+                    className="md:hidden w-9 h-9 flex-shrink-0 rounded-xl flex items-center justify-center text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition"
                     aria-label="Назад к сотрудникам"
                   >
                     <svg
@@ -1123,7 +1129,7 @@ export default function Chat({ user }: ChatProps) {
                     </svg>
                   </button>
 
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                  <div className="w-10 h-10 flex-shrink-0 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">
                     {selectedContact?.full_name?.charAt(0) || '?'}
                   </div>
 
@@ -1150,7 +1156,7 @@ export default function Chat({ user }: ChatProps) {
               {/* Сообщения */}
               <div
                 ref={messagesContainerRef}
-                className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 bg-gray-50/50"
+                className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-5 space-y-4 bg-gray-50/50"
                 onScroll={(e) => {
                   const element = e.currentTarget;
 
@@ -1179,12 +1185,12 @@ export default function Chat({ user }: ChatProps) {
                     return (
                       <div
                         key={msg.id}
-                        className={`flex ${
+                        className={`flex min-w-0 ${
                           isMe ? 'justify-end' : 'justify-start'
                         }`}
                       >
                         <div
-                          className={`max-w-[85%] sm:max-w-[70%] rounded-2xl px-4 py-3 shadow-sm ${
+                          className={`min-w-0 max-w-[90%] sm:max-w-[70%] rounded-2xl px-3 sm:px-4 py-3 shadow-sm ${
                             isMe
                               ? 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-br-md'
                               : 'bg-white text-gray-800 rounded-bl-md border border-gray-200'
@@ -1198,11 +1204,11 @@ export default function Chat({ user }: ChatProps) {
 
                           {msg.attachment && (
                             <div
-                              className={`mt-2 p-2.5 rounded-xl ${
+                              className={`mt-2 min-w-0 p-2.5 rounded-xl ${
                                 isMe ? 'bg-white/20' : 'bg-gray-50'
                               }`}
                             >
-                              <div className="flex items-center gap-2">
+                              <div className="flex min-w-0 items-center gap-2">
                                 {!isImageFile(msg.attachment.name) && (
                                   <span className="text-lg flex-shrink-0">
                                     {getFileIcon(msg.attachment.name)}
@@ -1232,7 +1238,7 @@ export default function Chat({ user }: ChatProps) {
                                   onClick={() =>
                                     handleDownload(msg.attachment!)
                                   }
-                                  className="p-1.5 rounded-lg hover:bg-black/5 transition"
+                                  className="flex-shrink-0 p-1.5 rounded-lg hover:bg-black/5 transition"
                                   title="Скачать файл"
                                 >
                                   <svg
@@ -1257,9 +1263,9 @@ export default function Chat({ user }: ChatProps) {
                             </div>
                           )}
 
-                          <div className="flex items-center justify-between gap-3 mt-2">
+                          <div className="flex items-center justify-between gap-3 mt-2 min-w-0">
                             <p
-                              className={`text-[11px] ${
+                              className={`text-[11px] min-w-0 break-words ${
                                 isMe ? 'text-indigo-100' : 'text-gray-500'
                               }`}
                             >
@@ -1271,7 +1277,7 @@ export default function Chat({ user }: ChatProps) {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteMessage(msg)}
-                                className="text-indigo-100 hover:text-red-200 transition p-0.5"
+                                className="flex-shrink-0 text-indigo-100 hover:text-red-200 transition p-0.5"
                                 title="Удалить сообщение"
                               >
                                 <svg
@@ -1300,13 +1306,13 @@ export default function Chat({ user }: ChatProps) {
               {/* Форма отправки */}
               <form
                 onSubmit={handleSend}
-                className="p-3 sm:p-4 border-t border-gray-200 bg-white"
+                className="flex-shrink-0 p-3 sm:p-4 border-t border-gray-200 bg-white"
               >
                 {attachment && (
                   <div className="mb-3 p-3 bg-gray-50 border border-gray-200 rounded-xl">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       {!isImageFile(attachment.name) && (
-                        <span className="text-lg">
+                        <span className="text-lg flex-shrink-0">
                           {getFileIcon(attachment.name)}
                         </span>
                       )}
@@ -1324,7 +1330,7 @@ export default function Chat({ user }: ChatProps) {
                       <button
                         type="button"
                         onClick={() => setAttachment(null)}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 transition"
+                        className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 transition"
                         title="Удалить вложение"
                       >
                         <svg
@@ -1365,7 +1371,7 @@ export default function Chat({ user }: ChatProps) {
                   </div>
                 )}
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -1377,7 +1383,7 @@ export default function Chat({ user }: ChatProps) {
                     type="button"
                     disabled={isRecording || sending}
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-10 h-10 flex-shrink-0 flex items-center justify-center text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 transition rounded-xl disabled:opacity-40"
+                    className="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0 flex items-center justify-center text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 transition rounded-xl disabled:opacity-40"
                     title="Прикрепить файл"
                   >
                     <svg
@@ -1399,7 +1405,7 @@ export default function Chat({ user }: ChatProps) {
                     type="button"
                     disabled={sending || (!isRecording && !!attachment)}
                     onClick={isRecording ? stopRecording : startRecording}
-                    className={`w-10 h-10 flex-shrink-0 flex items-center justify-center transition rounded-xl ${
+                    className={`w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0 flex items-center justify-center transition rounded-xl ${
                       isRecording
                         ? 'text-red-600 bg-red-50'
                         : 'text-gray-500 hover:text-indigo-600 hover:bg-indigo-50'
@@ -1429,7 +1435,7 @@ export default function Chat({ user }: ChatProps) {
                     type="text"
                     value={messageText}
                     onChange={(e) => setMessageText(e.target.value)}
-                    className="flex-1 min-w-0 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-300 transition"
+                    className="flex-1 min-w-0 w-0 px-3 sm:px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-300 transition"
                     placeholder="Введите сообщение..."
                     disabled={isRecording}
                   />
@@ -1441,7 +1447,7 @@ export default function Chat({ user }: ChatProps) {
                       isRecording ||
                       (!messageText.trim() && !attachment)
                     }
-                    className="w-11 h-11 flex-shrink-0 flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-xl hover:from-indigo-600 hover:to-purple-700 transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-10 h-10 sm:w-11 sm:h-11 flex-shrink-0 flex items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-xl hover:from-indigo-600 hover:to-purple-700 transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
                     title="Отправить сообщение"
                   >
                     {sending ? (

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
 import type { User, Task } from '../types';
@@ -202,72 +201,6 @@ export default function Tasks({
   const handleCloseCreateModal = () => {
     setShowCreateModal(false);
     onCancelCreate?.();
-  };
-
-  const handleComplete = async (taskId: string) => {
-    setError('');
-
-    const { data, error: updateError } = await supabase
-      .from('tasks')
-      .update({
-        completed: true,
-        completed_at: new Date().toISOString(),
-        not_completed: false,
-      })
-      .eq('id', taskId)
-      .select()
-      .single();
-
-    if (updateError) {
-      setError('Не удалось выполнить задачу: ' + updateError.message);
-      return;
-    }
-
-    setTasks((previous) =>
-      previous.map((task) =>
-        task.id === taskId
-          ? {
-              ...task,
-              completed: data.completed,
-              completedAt: data.completed_at,
-              notCompleted: false,
-            }
-          : task
-      )
-    );
-  };
-
-  const handleUncomplete = async (taskId: string) => {
-    setError('');
-
-    const { data, error: updateError } = await supabase
-      .from('tasks')
-      .update({
-        completed: false,
-        completed_at: null,
-        not_completed: false,
-      })
-      .eq('id', taskId)
-      .select()
-      .single();
-
-    if (updateError) {
-      setError('Не удалось вернуть задачу в работу: ' + updateError.message);
-      return;
-    }
-
-    setTasks((previous) =>
-      previous.map((task) =>
-        task.id === taskId
-          ? {
-              ...task,
-              completed: data.completed,
-              completedAt: undefined,
-              notCompleted: false,
-            }
-          : task
-      )
-    );
   };
 
   const handleDelete = async (taskId: string) => {
@@ -489,9 +422,6 @@ export default function Tasks({
               profiles[task.assigneeId] ||
               (task.assigneeId === user.id ? 'Вы' : 'Сотрудник');
 
-            const canChangeStatus =
-              isManager || task.assigneeId === user.id;
-
             const canDelete = isManager;
 
             const statusColor = task.completed
@@ -523,78 +453,41 @@ export default function Tasks({
                 } md:card-light md:rounded-xl md:p-4 md:text-gray-800`}
               >
                 <div className="w-full min-w-0 flex items-start gap-3">
-                  {canChangeStatus ? (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-
-                        if (task.completed || task.notCompleted) {
-                          void handleUncomplete(task.id);
-                        } else {
-                          void handleComplete(task.id);
-                        }
-                      }}
-                      className={`mt-1 w-6 h-6 md:w-5 md:h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition ${
-                        task.completed
-                          ? 'bg-green-500 border-green-500'
-                          : task.notCompleted
-                          ? 'bg-red-500 border-red-500'
-                          : darkTheme
-                          ? 'border-slate-500 hover:border-indigo-400'
-                          : 'border-gray-400 hover:border-indigo-500'
-                      }`}
-                      title={
-                        task.completed || task.notCompleted
-                          ? 'Вернуть в работу'
-                          : 'Выполнить'
-                      }
-                    >
-                      {task.completed && (
-                        <svg
-                          className="w-3 h-3 text-white"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={3}
-                            d="M5 13l4 4L19 7"
-                          />
-                        </svg>
-                      )}
-                    </button>
-                  ) : (
-                    <div
-                      className={`mt-1 w-6 h-6 md:w-5 md:h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
-                        task.completed
-                          ? 'bg-green-500 border-green-500'
-                          : task.notCompleted
-                          ? 'bg-red-500 border-red-500'
-                          : darkTheme
-                          ? 'border-slate-600'
-                          : 'border-gray-300'
-                      }`}
-                    >
-                      {task.completed && (
-                        <svg
-                          className="w-3 h-3 text-white"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={3}
-                            d="M5 13l4 4L19 7"
-                          />
-                        </svg>
-                      )}
-                    </div>
-                  )}
+                  {/* Индикатор статуса — только отображение, не кнопка */}
+                  <div
+                    className={`mt-1 w-6 h-6 md:w-5 md:h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                      task.completed
+                        ? 'bg-green-500 border-green-500'
+                        : task.notCompleted
+                        ? 'bg-red-500 border-red-500'
+                        : darkTheme
+                        ? 'border-slate-500'
+                        : 'border-gray-400'
+                    }`}
+                    aria-label={
+                      task.completed
+                        ? 'Выполнена'
+                        : task.notCompleted
+                        ? 'Не выполнена'
+                        : 'Активная задача'
+                    }
+                  >
+                    {task.completed && (
+                      <svg
+                        className="w-3 h-3 text-white"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={3}
+                          d="M5 13l4 4L19 7"
+                        />
+                      </svg>
+                    )}
+                  </div>
 
                   <div className="flex-1 min-w-0">
                     <h4

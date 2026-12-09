@@ -17,6 +17,16 @@ interface ProfileRow {
   created_at?: string;
 }
 
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  return (parts[0] || '').slice(0, 2).toUpperCase();
+}
+
 export default function AdminPanel({ user }: AdminPanelProps) {
   const [users, setUsers] = useState<User[]>([]);
   const [showInvite, setShowInvite] = useState(false);
@@ -262,28 +272,30 @@ export default function AdminPanel({ user }: AdminPanelProps) {
             {filteredUsers.map((u) => (
               <div
                 key={u.id}
-                className="p-4 flex flex-wrap items-center gap-4 hover:bg-gray-50 transition"
+                className="p-4 flex flex-wrap items-center gap-3 sm:gap-4 hover:bg-gray-50 transition"
               >
-                <div className="w-10 h-10 rounded-full bg-gradient-to-r from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                  {u.name.charAt(0).toUpperCase()}
+                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm tracking-wide flex-shrink-0 shadow-sm ring-2 ring-white">
+                  {getInitials(u.name)}
                 </div>
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-gray-800 font-medium truncate">
+                <div className="flex-1 min-w-0 basis-[calc(100%-3.5rem)] sm:basis-auto">
+                  <div className="flex items-start gap-2 flex-wrap">
+                    <p className="text-gray-800 font-medium whitespace-normal break-words leading-snug min-w-0">
                       {u.name}
                     </p>
 
                     {!u.isActive && (
-                      <span className="px-1.5 py-0.5 rounded text-xs bg-yellow-100 text-yellow-700 border border-yellow-300">
+                      <span className="px-1.5 py-0.5 rounded text-xs bg-yellow-100 text-yellow-700 border border-yellow-300 flex-shrink-0">
                         Отключён
                       </span>
                     )}
                   </div>
-                  <p className="text-gray-500 text-xs">{u.email}</p>
+                  <p className="text-gray-500 text-xs break-all mt-1">
+                    {u.email}
+                  </p>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="w-full sm:w-auto flex items-center gap-2 flex-wrap sm:justify-end">
                   {getRoleBadge(u.role)}
 
                   {canManageRoles && u.id !== user.id && u.isActive && (

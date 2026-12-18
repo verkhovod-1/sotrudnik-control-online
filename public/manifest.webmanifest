@@ -1,17 +1,17 @@
 {
-  "id": "/sotrudnik-control-online/",
+  "id": "/",
   "name": "Синхрон — Управление задачами",
   "short_name": "Синхрон",
   "description": "Управление задачами, сотрудниками и рабочим общением",
-  "start_url": "/sotrudnik-control-online/",
-  "scope": "/sotrudnik-control-online/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#111827",
   "theme_color": "#111827",
   "icons": [
     {
-      "src": "/sotrudnik-control-online/logo.svg",
+      "src": "/logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

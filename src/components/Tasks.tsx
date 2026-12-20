@@ -225,6 +225,7 @@ export default function Tasks({
     );
   };
 
+  
   const handleCreate = async (
     title: string,
     description: string,
@@ -233,7 +234,7 @@ export default function Tasks({
   ) => {
     setError('');
 
-    const { error: insertError } = await supabase
+    const { data: createdTask, error: insertError } = await supabase
       .from('tasks')
       .insert({
         title: title.trim(),
@@ -244,16 +245,48 @@ export default function Tasks({
         completed: false,
         not_completed: false,
         attachments: [],
-      });
+      })
+      .select('id')
+      .single();
 
-    if (insertError) {
-      setError('Не удалось создать задачу: ' + insertError.message);
+    if (insertError || !createdTask) {
+      setError(
+        'Не удалось создать задачу: ' +
+        (insertError?.message || 'Не удалось получить ID задачи')
+      );
       return;
+    }
+
+    let notificationError = '';
+
+    try {
+      const { error } = await supabase.functions.invoke(
+        'send-task-notification',
+        {
+          body: {
+            taskId: createdTask.id,
+          },
+        }
+      );
+
+      if (error) {
+        notificationError = error.message;
+      }
+    } catch (error) {
+      notificationError =
+        error instanceof Error ? error.message : 'Неизвестная ошибка';
     }
 
     setShowCreateModal(false);
     await loadTasks();
+
+    if (notificationError) {
+      setError(
+        'Задача создана, но письмо не отправлено. ' + notificationError
+      );
+    }
   };
+
 
   const filteredTasks = tasks.filter((task) => {
     if (filter === 'active' && (task.completed || task.notCompleted)) {

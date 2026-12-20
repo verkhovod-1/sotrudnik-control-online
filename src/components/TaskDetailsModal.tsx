@@ -234,6 +234,7 @@ export default function TaskDetailsModal({
     setSavingComment(false);
   };
 
+  // Передача задачи через защищённую функцию Supabase
   const handleDelegate = async () => {
     if (!canDelegate || !selectedAssignee || delegating) return;
 
@@ -246,15 +247,10 @@ export default function TaskDetailsModal({
     setError('');
     setMessage('');
 
-    const { error: updateError } = await supabase
-      .from('tasks')
-      .update({
-        assignee_id: selectedAssignee,
-        completed: false,
-        completed_at: null,
-        not_completed: false,
-      })
-      .eq('id', task.id);
+    const { error: updateError } = await supabase.rpc('delegate_task', {
+      p_task_id: task.id,
+      p_new_assignee_id: selectedAssignee,
+    });
 
     if (updateError) {
       setError('Не удалось передать задачу: ' + updateError.message);
@@ -262,8 +258,14 @@ export default function TaskDetailsModal({
       return;
     }
 
-    await onRefresh();
-    onClose();
+    try {
+      await onRefresh();
+      onClose();
+    } catch (refreshError) {
+      console.error('Ошибка обновления списка задач:', refreshError);
+      setMessage('Задача передана, но список задач не удалось обновить. Обновите страницу.');
+      setDelegating(false);
+    }
   };
 
   const handleDelegationSubmit = (e: FormEvent) => {
@@ -326,7 +328,6 @@ export default function TaskDetailsModal({
 
         {/* Содержимое карточки */}
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
-
           {/* Статус */}
           <div className={`rounded-xl border p-4 ${panel}`}>
             <div className="flex items-center justify-between gap-3">
@@ -470,10 +471,7 @@ export default function TaskDetailsModal({
                 активных задач и появится в его списке. Комментарии и история сохранятся.
               </p>
 
-              <form
-                onSubmit={handleDelegationSubmit}
-                className="space-y-2"
-              >
+              <form onSubmit={handleDelegationSubmit} className="space-y-2">
                 <select
                   value={selectedAssignee}
                   onChange={(e) => setSelectedAssignee(e.target.value)}

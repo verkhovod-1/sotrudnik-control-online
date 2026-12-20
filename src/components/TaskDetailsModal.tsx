@@ -234,7 +234,7 @@ export default function TaskDetailsModal({
     setSavingComment(false);
   };
 
-  // Передача задачи через защищённую функцию Supabase
+  // Передача задачи и уведомление нового исполнителя
   const handleDelegate = async () => {
     if (!canDelegate || !selectedAssignee || delegating) return;
 
@@ -247,6 +247,7 @@ export default function TaskDetailsModal({
     setError('');
     setMessage('');
 
+    // 1. Передаём задачу новому исполнителю
     const { error: updateError } = await supabase.rpc('delegate_task', {
       p_task_id: task.id,
       p_new_assignee_id: selectedAssignee,
@@ -258,12 +259,51 @@ export default function TaskDetailsModal({
       return;
     }
 
+    // 2. Отправляем уведомление новому исполнителю
+    let notificationError = '';
+
+    try {
+      const { error } = await supabase.functions.invoke(
+        'send-task-notification',
+        {
+          body: {
+            taskId: task.id,
+          },
+        }
+      );
+
+      if (error) {
+        notificationError = error.message;
+      }
+    } catch (error) {
+      notificationError =
+        error instanceof Error ? error.message : 'Неизвестная ошибка';
+    }
+
+    // 3. Обновляем список задач
     try {
       await onRefresh();
+
+      if (notificationError) {
+        setError(
+          'Задача передана, но письмо не отправлено. ' + notificationError
+        );
+        setDelegating(false);
+        return;
+      }
+
+      setMessage(
+        'Задача передана. Уведомление отправлено новому исполнителю.'
+      );
+
       onClose();
     } catch (refreshError) {
       console.error('Ошибка обновления списка задач:', refreshError);
-      setMessage('Задача передана, но список задач не удалось обновить. Обновите страницу.');
+      setMessage(
+        notificationError
+          ? 'Задача передана, но письмо не отправлено: ' + notificationError
+          : 'Задача передана, но список задач не удалось обновить. Обновите страницу.'
+      );
       setDelegating(false);
     }
   };
